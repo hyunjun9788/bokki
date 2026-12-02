@@ -86,12 +86,16 @@ function TopicCard({
 
   return (
     <li>
-      <article className="flex flex-col gap-2 rounded-2xl border border-line bg-white p-4 transition-colors hover:border-brand md:p-6">
+      <article className="relative flex flex-col gap-2 rounded-2xl border border-line bg-white p-4 transition-colors hover:border-brand md:p-6">
         <div className="flex items-start gap-2">
           <span className="flex size-6 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand md:size-7">
             <AppIcon name="doc" size={16} />
           </span>
-          <h2 className="min-w-0 flex-1 break-words py-0.5 text-[16px] font-semibold leading-[22px] text-ink md:py-[3px]">{study.title}</h2>
+          <h2 className="min-w-0 flex-1 break-words py-0.5 text-[16px] font-semibold leading-[22px] text-ink md:py-[3px]">
+            <Link href={`/review?study=${study.id}`} title="가리고 다시 설명하기" className={`rounded after:absolute after:inset-0 after:rounded-2xl ${focusRing}`}>
+              {study.title}
+            </Link>
+          </h2>
           <span className={`hidden shrink-0 rounded-full px-2.5 py-1 text-[11px] font-medium leading-4 md:inline-block ${isMaterial ? "border border-line bg-white text-brand" : "bg-chip text-muted"}`}>
             {basis}
           </span>
@@ -101,7 +105,7 @@ function TopicCard({
             aria-pressed={study.favorite}
             aria-label={study.favorite ? `${study.title} 즐겨찾기 해제` : `${study.title} 즐겨찾기`}
             onClick={() => onResult(toggleFavorite(study.id))}
-            className={`flex size-7 shrink-0 items-center justify-center rounded-lg hover:bg-surface-2 ${focusRing} ${
+            className={`relative z-10 flex size-7 shrink-0 items-center justify-center rounded-lg hover:bg-surface-2 ${focusRing} ${
               study.favorite ? "text-brand" : "text-muted"
             }`}
           >
@@ -110,7 +114,7 @@ function TopicCard({
             </svg>
           </button>
 
-          <details className="relative">
+          <details className="relative z-10">
             <summary
               aria-label={`${study.title} 메뉴`}
               className={`flex size-7 shrink-0 cursor-pointer list-none items-center justify-center rounded-lg text-muted hover:bg-surface-2 ${focusRing}`}
@@ -190,7 +194,7 @@ function TopicCard({
         </div>
 
         {editingTags ? (
-          <div className="flex flex-col gap-2 md:pl-9">
+          <div className="relative z-10 flex flex-col gap-2 md:pl-9">
             <TagInput
               id={`tags-${study.id}`}
               tags={study.tags}
@@ -217,7 +221,7 @@ function TopicCard({
           <p
             tabIndex={0}
             aria-label="내 자료 내용"
-            className="max-h-48 overflow-y-auto md:ml-9 whitespace-pre-wrap rounded-xl bg-surface px-3 py-2 text-[12px] leading-[18px] text-ink focus-visible:outline-2 focus-visible:outline-brand"
+            className="relative z-10 max-h-48 overflow-y-auto md:ml-9 whitespace-pre-wrap rounded-xl bg-surface px-3 py-2 text-[12px] leading-[18px] text-ink focus-visible:outline-2 focus-visible:outline-brand"
           >
             {study.materialText}
           </p>
@@ -232,19 +236,10 @@ function TopicCard({
           </p>
           <div className="flex items-center gap-2">
             <span
-              className={`hidden rounded-full px-3 py-1 text-[12px] font-semibold leading-5 tabular-nums md:inline-block ${soon ? "bg-brand-50 text-brand-900" : "bg-surface-2 text-muted"}`}
+              className={`hidden rounded-full px-3 py-1 text-[12px] font-semibold leading-5 tabular-nums md:inline-block ${due ? "bg-brand text-white" : soon ? "bg-brand-50 text-brand-900" : "bg-surface-2 text-muted"}`}
             >
               {next}
             </span>
-            <Link
-              href={`/review?study=${study.id}`}
-              className={`inline-flex shrink-0 items-center gap-1 rounded-full border border-brand px-3.5 py-1 text-[12px] font-semibold leading-4 ${focusRing} ${
-                due ? "bg-brand text-white hover:bg-brand-900" : "bg-white text-brand hover:bg-brand-50"
-              }`}
-            >
-              <AppIcon name="eyeOff" size={14} />
-              가리고 다시 설명
-            </Link>
           </div>
         </div>
         {study.mode === "general" && (
@@ -313,7 +308,6 @@ export function TopicsList() {
   const path = view.kind === "folder" ? folderPath(folders, view.id) : [];
   const title = view.kind === "folder" ? (path[path.length - 1]?.name ?? "") : VIEW_TITLE[view.kind];
   const filtered = modeFilter !== "all" || activeTags.length > 0 || q !== "";
-  const newHref = view.kind === "folder" ? `/topics/new?folder=${view.id}` : "/topics/new";
 
   const sidebar = (
     <FolderSidebar
@@ -341,58 +335,62 @@ export function TopicsList() {
         </summary>
         <div className="px-3 pb-3">{sidebar}</div>
       </details>
-      <aside className="hidden w-64 shrink-0 rounded-2xl border border-line bg-surface-2 p-3 md:sticky md:top-20 md:block md:max-h-[calc(100dvh-6rem)] md:overflow-y-auto">
+      <aside className="hidden w-[260px] shrink-0 rounded-2xl border border-line bg-white p-[17px] md:sticky md:top-20 md:block md:max-h-[calc(100dvh-6rem)] md:overflow-y-auto">
         {sidebar}
       </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col gap-5">
+      <div className="flex min-w-0 flex-1 flex-col gap-6">
         <header className="flex flex-col gap-3">
-          <p className="text-[13px] leading-5 text-muted">{view.kind === "folder" ? path.map((f) => f.name).join(" / ") : "내 학습"}</p>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h1 className="text-[24px] font-semibold leading-8 tracking-[-0.25px] text-ink md:text-[28px] md:leading-9">{title}</h1>
-            <Link
-              href={newHref}
-              className={`inline-flex items-center gap-1.5 rounded-full bg-brand px-4 py-2 text-[12px] font-semibold leading-4 text-white hover:bg-brand-900 ${focusRing}`}
-            >
-              <AppIcon name="plus" size={14} />
-              {view.kind === "folder" ? "이 폴더에 새 학습" : "새 학습 시작"}
-            </Link>
-          </div>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <p className="text-[14px] leading-5 text-muted tabular-nums">{shown.length}개의 학습 주제</p>
-            <span className="inline-flex items-center gap-1 rounded-full border border-line bg-surface px-2.5 py-1 text-[11px] font-medium leading-4 text-muted">
-              <AppIcon name="lock" size={12} />
-              모든 자료·노트 기본 비공개
-            </span>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative w-full md:w-64">
-              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted">
-                <AppIcon name="search" size={16} />
-              </span>
-              <input
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="주제, 태그, 자료 내용 검색"
-                aria-label="주제, 태그, 자료 내용 검색"
-                className="w-full rounded-xl border border-line bg-white py-1.5 pl-9 pr-3 text-[14px] leading-5 text-ink placeholder:text-muted focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30"
-              />
+          <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3 border-b border-line pb-[17px]">
+            <div className="flex flex-col gap-1">
+              <p className="text-[12px] leading-[18px] text-muted">{view.kind === "folder" ? path.map((f) => f.name).join(" / ") : "내 학습"}</p>
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-[28px] font-semibold leading-9 tracking-[-0.25px] text-ink">{title}</h1>
+                <span className="inline-flex items-center gap-1 rounded-full border border-line bg-surface px-2.5 py-1 text-[11px] font-medium leading-4 text-muted">
+                  <AppIcon name="lock" size={12} />
+                  기본 비공개
+                </span>
+              </div>
+              <p className="text-[14px] leading-5 text-muted tabular-nums">{shown.length}개의 학습 주제</p>
             </div>
-            <div role="group" aria-label="자료 기준으로 거르기" className="flex flex-wrap items-center gap-1">
-              {MODE_FILTERS.map((f) => (
-                <button
-                  key={f.id}
-                  type="button"
-                  aria-pressed={modeFilter === f.id}
-                  onClick={() => setModeFilter(f.id)}
-                  className={`rounded-full border px-3 py-1.5 text-[12px] font-semibold leading-4 ${focusRing} ${
-                    modeFilter === f.id ? "border-brand bg-brand text-white" : "border-line bg-white text-muted hover:bg-surface-2"
-                  }`}
+            <div className="flex w-full items-center gap-2 md:w-auto">
+              <div className="relative w-full md:w-56">
+                <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted">
+                  <AppIcon name="search" size={16} />
+                </span>
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="주제, 태그 검색"
+                  aria-label="주제, 태그, 자료 내용 검색"
+                  className="w-full rounded-full border border-line bg-white py-1.5 pl-9 pr-3 text-[12px] leading-4 text-ink placeholder:text-muted focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30"
+                />
+              </div>
+              <details className="relative shrink-0">
+                <summary
+                  aria-label="자료 기준으로 거르기"
+                  className={`flex size-9 cursor-pointer list-none items-center justify-center rounded-full border bg-white text-ink hover:bg-surface-2 [&::-webkit-details-marker]:hidden ${focusRing} ${modeFilter !== "all" ? "border-brand text-brand" : "border-line"}`}
                 >
-                  {f.label}
-                </button>
-              ))}
+                  <AppIcon name="filter" size={16} />
+                </summary>
+                <div role="group" aria-label="자료 기준" className="absolute right-0 z-20 mt-1 flex w-44 flex-col rounded-xl border border-line bg-white p-1 shadow-md">
+                  {MODE_FILTERS.map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      aria-pressed={modeFilter === f.id}
+                      onClick={(e) => {
+                        setModeFilter(f.id);
+                        e.currentTarget.closest("details")?.removeAttribute("open");
+                      }}
+                      className={`rounded-lg px-3 py-2 text-left text-[12px] font-semibold leading-4 ${focusRing} ${modeFilter === f.id ? "bg-brand-50 text-brand-900" : "text-ink hover:bg-surface-2"}`}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
+              </details>
             </div>
           </div>
           {activeTags.length > 0 && (
@@ -435,7 +433,7 @@ export function TopicsList() {
             {filtered
               ? "이 조건에 맞는 주제가 없어요."
               : view.kind === "folder"
-                ? "이 폴더에는 아직 학습이 없어요. 위의 ‘이 폴더에 새 학습’으로 시작하거나, 다른 학습의 메뉴에서 폴더를 옮길 수 있어요."
+                ? "이 폴더에는 아직 학습이 없어요. 새 학습을 시작할 때 이 폴더를 고르거나, 다른 학습의 메뉴에서 폴더를 옮길 수 있어요."
                 : view.kind === "today"
                   ? "오늘 복습할 주제가 없어요."
                   : view.kind === "favorites"
@@ -443,7 +441,7 @@ export function TopicsList() {
                     : "이 보기에 해당하는 학습이 없어요."}
           </p>
         ) : (
-          <ul aria-label="학습 주제 목록" className="flex flex-col gap-3">
+          <ul aria-label="학습 주제 목록" className="flex flex-col gap-2">
             {shown.map((s) => (
               <TopicCard
                 key={s.id}

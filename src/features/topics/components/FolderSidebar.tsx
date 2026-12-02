@@ -256,7 +256,7 @@ export function FolderSidebar({
               >
                 <AppIcon name={icon} size={16} />
                 <span className="min-w-0 flex-1 truncate">{label}</span>
-                {count !== null && <span className="text-[11px] font-medium leading-4 tabular-nums text-muted">{count}</span>}
+                {count !== null && count > 0 && <span className="text-[11px] font-medium leading-4 tabular-nums text-muted">{count}</span>}
               </button>
             </li>
           );
