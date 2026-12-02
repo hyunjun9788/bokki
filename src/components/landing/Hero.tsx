@@ -1,3 +1,4 @@
+import { PeekVideo } from "./PeekVideo";
 import { Asset, Icon } from "./ui";
 
 /* Figma 1:60 — 금리 인상의 파급 경로 다이어그램 (기준 폭 420px). 벡터는 내보낸 SVG 그대로 사용. */
@@ -90,25 +91,8 @@ function FeedbackPanel() {
 export function Hero() {
   return (
     <section id="hero-demo" className="relative flex flex-col items-center gap-8 bg-white pt-8 md:pt-12">
-      {/* 화면 왼쪽 끝에서 고개를 내미는 캐릭터 영상(한 번 재생 후 마지막 프레임에서 정지).
-          원본은 1920x1080이고 캐릭터가 왼쪽 600px 안에 있어, 래퍼로 그 영역만 잘라 보여준다.
-          배경이 흰색이라 multiply로 섞는다. 영상 로드 전/재생 불가 시에는 poster(정지 이미지)가 보인다.
-          본문과 겹치지 않도록 lg 이상에서만 노출. */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute left-0 top-14 hidden h-[331px] w-[183px] overflow-hidden mix-blend-multiply lg:block"
-      >
-        <video
-          src="/landing/character-peek.mp4"
-          poster="/landing/character-peek.jpg"
-          autoPlay
-          muted
-          playsInline
-          preload="auto"
-          tabIndex={-1}
-          className="h-[331px] w-[588px] max-w-none brightness-[1.06]"
-        />
-      </div>
+      {/* 화면 왼쪽 끝에서 고개를 내미는 캐릭터 영상. lg 이상에서만 노출. */}
+      <PeekVideo />
       <div className="flex w-full max-w-[896px] flex-col items-center gap-4 px-6">
         <span className="rounded-full bg-brand-50 px-2 py-1 text-[11px] font-medium leading-4 text-brand">
           쓰고, 그리고, 다시 기억하기
