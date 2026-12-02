@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { Asset, Container, SectionTitle } from "./ui";
 
 /* Figma 1:380 — 겹쳐 놓은 말풍선 카드 3장. 모바일 디자인에는 없어 md 이상에서만 노출한다. */
@@ -22,6 +23,14 @@ export function PainPoints() {
     >
       <Container className="flex flex-col items-center gap-8">
         <header className="flex max-w-[576px] flex-col items-center gap-2 text-center">
+          <Image
+            src="/landing/character-thinking.png"
+            alt=""
+            width={82}
+            height={82}
+            aria-hidden
+            className="drop-shadow-md"
+          />
           <span className="rounded-full bg-white/70 px-2 py-1 text-[11px] font-medium leading-4 text-brand">
             Pain Point
           </span>

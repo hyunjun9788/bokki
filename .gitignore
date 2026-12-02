@@ -40,3 +40,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# 디자인 원본 소스(웹에 서빙·커밋하지 않음)
+/assets-src/

@@ -1,9 +1,19 @@
+import Image from "next/image";
 import { Icon } from "./ui";
 
 export function SpacedRecall() {
   return (
     <section id="spaced" className="overflow-hidden bg-brand px-4 pt-12 xl:px-0">
       <div className="mx-auto flex w-full max-w-[896px] flex-col items-center gap-4 px-2 md:px-6">
+        {/* 모바일: 제목 위에 배치. PC는 아래 휴대폰 목업 왼쪽에 서 있는 캐릭터를 쓴다. */}
+        <Image
+          src="/landing/character-notebook.png"
+          alt=""
+          width={66}
+          height={72}
+          aria-hidden
+          className="drop-shadow-md lg:hidden"
+        />
         <p className="text-[11px] font-medium leading-4 text-brand-50">Spaced Recall</p>
         <h2 className="text-center text-[24px] font-semibold leading-8 tracking-[-0.25px] text-white md:text-[28px] md:leading-9">
           잊기 전에 다시, 백지 복습
@@ -22,7 +32,15 @@ export function SpacedRecall() {
         </div>
 
         {/* 휴대폰 목업 */}
-        <div className="w-full max-w-[288px] pt-6">
+        <div className="relative w-full max-w-[288px] pt-6">
+          <Image
+            src="/landing/character-notebook.png"
+            alt=""
+            width={137}
+            height={150}
+            aria-hidden
+            className="absolute bottom-2 right-[calc(100%+24px)] hidden drop-shadow-lg lg:block"
+          />
           <div className="rounded-t-2xl border-x-4 border-t-4 border-device-edge bg-device px-3 pt-3 shadow-xl">
             <div className="flex flex-col gap-2 rounded-t-xl bg-white p-4">
               <div className="flex items-center justify-between text-[11px] font-medium leading-4">
