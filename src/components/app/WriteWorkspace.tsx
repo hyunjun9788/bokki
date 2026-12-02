@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
-import { loadAttemptDraft, saveAttemptDraft, type SceneSnapshot } from "@/lib/attempt-draft";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import type { JSONContent } from "@tiptap/core";
+import { loadAttemptDraft, saveAttemptDraft, type AnswerDoc, type SceneSnapshot } from "@/lib/attempt-draft";
 import { getQuestionDraftSnapshot, parseQuestionDraft, type QuestionDraft } from "@/lib/question-draft";
 import { getTopicDraftSnapshot, parseTopicDraft, type TopicDraft } from "@/lib/topic-draft";
 import ExcalidrawCanvas from "./ExcalidrawCanvas";
+import { RichTextEditor, docFromPlainText } from "./RichTextEditor";
 
 /** TODO: 기획서 5.1 — 입력 한도는 실제 비용과 성능을 확인해 정한다. 확정 전까지의 임시값. */
 const ANSWER_MAX_CHARS = 3000;
@@ -36,6 +38,12 @@ export default function WriteWorkspace() {
   return <Editor topic={topic} question={question} />;
 }
 
+type Tab = "draw" | "text";
+const TABS: { id: Tab; label: string }[] = [
+  { id: "draw", label: "그림" },
+  { id: "text", label: "글" },
+];
+
 function Editor({ topic, question }: { topic: TopicDraft; question: QuestionDraft }) {
   const isMaterial = topic.mode === "material";
 
@@ -44,11 +52,18 @@ function Editor({ topic, question }: { topic: TopicDraft; question: QuestionDraf
   const [textOnly, setTextOnly] = useState(restored?.textOnly ?? false);
   const [materialOpened, setMaterialOpened] = useState(restored?.materialOpened ?? false);
   const [showMaterial, setShowMaterial] = useState(false);
+  const [tab, setTab] = useState<Tab>("draw");
   const [status, setStatus] = useState<SaveStatus>("saved");
   const [rev, setRev] = useState(0);
   // 그림판을 (다시) 열 때 그릴 장면. 렌더링 중에 ref 를 읽지 않도록 상태로 따로 둔다.
   const [canvasInitial, setCanvasInitial] = useState<SceneSnapshot | null>(restored?.scene ?? null);
 
+  // 에디터 문서는 입력할 때마다 상태로 올리지 않고 ref 에 둔다(저장할 때만 읽는다).
+  const docRef = useRef<AnswerDoc | null>(restored?.answerDoc ?? null);
+  // 에디터를 처음 만들 때 채울 내용. 이전 형식(순수 글자)으로 저장된 경우도 복원한다.
+  const [initialDoc] = useState<JSONContent | null>(
+    () => (restored?.answerDoc as JSONContent | null) ?? docFromPlainText(restored?.answerText ?? ""),
+  );
   const sceneRef = useRef<SceneSnapshot | null>(restored?.scene ?? null);
   const sceneJsonRef = useRef<string>(JSON.stringify(restored?.scene ?? null));
   const latest = useRef({ answer, textOnly, materialOpened });
@@ -63,6 +78,7 @@ function Editor({ topic, question }: { topic: TopicDraft; question: QuestionDraf
       topicSavedAt: topic.savedAt,
       questionSavedAt: question.savedAt,
       answerText: latest.current.answer,
+      answerDoc: docRef.current,
       scene: sceneRef.current,
       materialOpened: latest.current.materialOpened,
       textOnly: latest.current.textOnly,
@@ -103,6 +119,14 @@ function Editor({ topic, question }: { topic: TopicDraft; question: QuestionDraf
       setMaterialOpened(true);
       markDirty();
     }
+  }
+
+  /** 탭 목록에서 좌우 화살표로 그림/글을 바꾼다. */
+  function onTabKey(e: KeyboardEvent<HTMLDivElement>) {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    const next: Tab = tab === "draw" ? "text" : "draw";
+    setTab(next);
+    document.getElementById(`tab-${next}`)?.focus();
   }
 
   const statusChip =
@@ -154,11 +178,28 @@ function Editor({ topic, question }: { topic: TopicDraft; question: QuestionDraf
       </section>
 
       <div className="flex flex-col gap-4">
-          <section className="flex flex-col gap-2 rounded-2xl border border-line bg-white p-4" aria-labelledby="draw-title">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 id="draw-title" className="text-[14px] font-semibold leading-5 text-ink">
-                그림으로 설명하기
-              </h2>
+        <section className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-4" aria-label="설명 작성">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div role="tablist" aria-label="작성 방식" className="flex gap-1 rounded-xl bg-surface-2 p-1" onKeyDown={onTabKey}>
+              {TABS.map((t) => (
+                <button
+                  key={t.id}
+                  id={`tab-${t.id}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === t.id}
+                  aria-controls={`panel-${t.id}`}
+                  tabIndex={tab === t.id ? 0 : -1}
+                  onClick={() => setTab(t.id)}
+                  className={`rounded-lg px-4 py-1.5 text-[13px] font-semibold leading-5 focus-visible:outline-2 focus-visible:outline-brand ${
+                    tab === t.id ? "bg-white text-brand-900 shadow-sm" : "text-muted hover:text-ink"
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+            {tab === "draw" && (
               <label className="flex cursor-pointer items-center gap-2 text-[12px] leading-4 text-muted">
                 <input
                   type="checkbox"
@@ -174,47 +215,41 @@ function Editor({ topic, question }: { topic: TopicDraft; question: QuestionDraf
                 />
                 그림 없이 글로만 설명할래요
               </label>
-            </div>
+            )}
+          </div>
+
+          {/* 두 패널은 항상 마운트해 둔다(탭을 바꿔도 그림판의 되돌리기 기록과 글이 유지된다). */}
+          <div role="tabpanel" id="panel-draw" aria-labelledby="tab-draw" hidden={tab !== "draw"}>
             {textOnly ? (
               <p className="rounded-xl bg-surface px-3 py-6 text-center text-[13px] leading-5 text-muted">
-                그림판을 숨겼어요. 아래 글로만 설명해 주세요. 그린 그림은 지워지지 않고 다시 켜면 돌아와요.
+                그림판을 숨겼어요. 글 탭에서 글로만 설명해 주세요. 그린 그림은 지워지지 않고 다시 켜면 돌아와요.
               </p>
             ) : (
-              <div className="h-[75dvh] min-h-[560px] max-h-[960px] overflow-hidden rounded-xl border border-line">
+              <div className="h-[78dvh] min-h-[560px] max-h-[1000px] overflow-hidden rounded-xl border border-line">
                 <ExcalidrawCanvas initial={canvasInitial} onSceneChange={onSceneChange} />
               </div>
             )}
-          </section>
+          </div>
 
-        {/* 그림판 아래: 내 설명과 보조 패널(AI 확인·참고 자료)을 나란히 둔다. */}
-        <div className="grid items-start gap-4 xl:grid-cols-[1fr_320px]">
-
-          <section className="flex flex-col gap-2 rounded-2xl border border-line bg-white p-4" aria-labelledby="text-title">
-            <h2 id="text-title" className="text-[14px] font-semibold leading-5 text-ink">
-              내 설명
-            </h2>
-            <label htmlFor="answer" className="sr-only">
-              내 설명
-            </label>
-            <textarea
-              id="answer"
-              value={answer}
-              maxLength={ANSWER_MAX_CHARS}
-              rows={8}
-              onChange={(e) => {
-                latest.current = { ...latest.current, answer: e.target.value };
-                setAnswer(e.target.value);
+          <div role="tabpanel" id="panel-text" aria-labelledby="tab-text" hidden={tab !== "text"} className="flex flex-col gap-2">
+            <RichTextEditor
+              initialDoc={initialDoc}
+              maxChars={ANSWER_MAX_CHARS}
+              placeholder="기억나는 내용을 내 말로 적어 보세요"
+              onChange={({ doc, text }) => {
+                docRef.current = doc;
+                latest.current = { ...latest.current, answer: text };
+                setAnswer(text);
                 markDirty();
               }}
-              placeholder="기억나는 내용을 내 말로 적어 보세요"
-              className="w-full resize-y rounded-xl border border-line bg-white px-4 py-3 text-[14px] leading-6 text-ink placeholder:text-placeholder focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30"
             />
             <p className="text-right text-[11px] leading-4 text-muted tabular-nums">
               {answer.length.toLocaleString()} / {ANSWER_MAX_CHARS.toLocaleString()}자
             </p>
-          </section>
+          </div>
+        </section>
 
-        <aside className="flex flex-col gap-4">
+        <aside className="grid items-start gap-4 md:grid-cols-2">
           <div className="flex flex-col gap-1.5 rounded-2xl border border-line bg-white p-4">
             <button
               type="button"
@@ -270,7 +305,6 @@ function Editor({ topic, question }: { topic: TopicDraft; question: QuestionDraf
             </p>
           )}
         </aside>
-      </div>
       </div>
     </div>
   );
