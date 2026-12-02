@@ -83,3 +83,13 @@ export function parseTopicDraft(raw: string | null): TopicDraft | null {
     return null;
   }
 }
+
+/** 학습을 완료해 저장소로 옮긴 뒤, 다음 새 학습이 빈 입력으로 시작하도록 초안을 지운다. */
+export function clearTopicDraft(): void {
+  try {
+    window.localStorage.removeItem(KEY);
+  } catch {
+    return;
+  }
+  listeners.forEach((l) => l());
+}

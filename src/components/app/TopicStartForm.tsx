@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useMemo, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   MATERIAL_MAX_CHARS,
   TITLE_MAX_CHARS,
@@ -77,12 +77,16 @@ function Field({
 
 /** 이전에 입력한 주제가 있으면 채워서 보여준다(질문 단계에서 돌아왔을 때). */
 export function TopicStartForm() {
+  // /app/new?mode=material | general — '내 학습 주제'의 시작 버튼이 자료 유무를 미리 골라 보낸다.
+  const modeParam = useSearchParams().get("mode");
+  const presetMode: TopicMode | undefined = modeParam === "material" || modeParam === "general" ? modeParam : undefined;
   const raw = useSyncExternalStore(subscribeTopicDraft, getTopicDraftSnapshot, getServerTopicDraftSnapshot);
   const initial = useMemo(() => parseTopicDraft(raw), [raw]);
-  return <StartForm key={raw ?? "empty"} initial={initial} />;
+  return <StartForm key={`${presetMode ?? ""}:${raw ?? "empty"}`} initial={initial} presetMode={presetMode} />;
 }
 
-function StartForm({ initial }: { initial: TopicDraft | null }) {
+/** presetMode 는 '내 학습 주제'의 시작 버튼에서 넘어온 선택이다. 있으면 이전 초안의 선택보다 앞선다. */
+function StartForm({ initial, presetMode }: { initial: TopicDraft | null; presetMode?: TopicMode }) {
   const router = useRouter();
   const uid = useId();
   const ids = {
@@ -95,7 +99,7 @@ function StartForm({ initial }: { initial: TopicDraft | null }) {
   const [title, setTitle] = useState(initial?.title ?? "");
   const [purpose, setPurpose] = useState(initial?.purpose ?? "");
   const [scope, setScope] = useState(initial?.scope ?? "");
-  const [mode, setMode] = useState<TopicMode | null>(initial?.mode ?? null);
+  const [mode, setMode] = useState<TopicMode | null>(presetMode ?? initial?.mode ?? null);
   const [materialText, setMaterialText] = useState(initial?.materialText ?? "");
   const [errors, setErrors] = useState<Errors>({});
 
