@@ -91,16 +91,18 @@ function FeedbackPanel() {
 export function Hero() {
   return (
     <section id="hero-demo" className="relative flex flex-col items-center gap-8 bg-white pt-8 md:pt-12">
-      {/* 화면 왼쪽 끝에서 고개를 내미는 캐릭터. 이미지 배경이 흰색이라 multiply로 섞는다.
+      {/* 화면 왼쪽 끝에서 고개를 내미는 캐릭터(GIF가 스스로 움직임을 반복한다).
+          GIF 배경이 투명이 아닌 #FCFAFC라 brightness로 흰색에 맞추고, 아래쪽 잘린 면은 마스크로 부드럽게 지운다.
           본문과 겹치지 않도록 lg 이상에서만 노출. */}
       <Image
-        src="/landing/character-peek.jpg"
+        src="/landing/character-peek.gif"
         alt=""
-        width={141}
-        height={255}
+        width={300}
+        height={266}
         aria-hidden
         priority
-        className="animate-peek pointer-events-none absolute left-0 top-20 hidden mix-blend-multiply lg:block"
+        unoptimized
+        className="pointer-events-none absolute left-0 top-16 hidden brightness-[1.02] [mask-image:linear-gradient(to_bottom,black_80%,transparent)] lg:block"
       />
       <div className="flex w-full max-w-[896px] flex-col items-center gap-4 px-6">
         <span className="rounded-full bg-brand-50 px-2 py-1 text-[11px] font-medium leading-4 text-brand">
