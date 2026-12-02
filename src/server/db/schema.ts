@@ -9,6 +9,7 @@ import {
   timestamp,
   index,
   uniqueIndex,
+  type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 
 // ── enums ────────────────────────────────────────────────
@@ -49,6 +50,20 @@ export const users = pgTable(
   (t) => [uniqueIndex("users_auth_id_idx").on(t.authId)],
 );
 
+// ── 폴더 ─────────────────────────────────────────────────
+/** 사용자가 만드는 분류. 상위/하위 2단계까지(깊이 제한은 앱에서 검사). 폴더를 지우면 하위 폴더도 지워지고, 안의 주제는 미분류가 된다. */
+export const folders = pgTable(
+  "folders",
+  {
+    id: id(),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    parentId: uuid("parent_id").references((): AnyPgColumn => folders.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("folders_user_idx").on(t.userId)],
+);
+
 // ── 주제 · 범위 ──────────────────────────────────────────
 export const topics = pgTable(
   "topics",
@@ -59,6 +74,9 @@ export const topics = pgTable(
     purpose: text("purpose"), // 선택: 학습 목적
     scope: text("scope"), // 선택: 범위
     mode: basisType("mode").notNull(), // 내 자료 기준 / 자료 없이 시작
+    folderId: uuid("folder_id").references(() => folders.id, { onDelete: "set null" }), // 없으면 미분류
+    favorite: boolean("favorite").notNull().default(false),
+    tags: text("tags").array().notNull().default([]), // 사용자가 붙인 태그(여러 개). 규칙은 features/topics/tags.ts
     createdAt: createdAt(),
   },
   (t) => [index("topics_user_idx").on(t.userId)],
