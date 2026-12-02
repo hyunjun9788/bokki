@@ -1,10 +1,49 @@
+"use client";
+
 import Link from "next/link";
+import { useMemo, useSyncExternalStore } from "react";
+import {
+  getReviewItemsSnapshot,
+  getServerEvaluationSnapshot,
+  parseReviewItems,
+  subscribeEvaluations,
+  type ReviewItem,
+} from "@/features/evaluation/evaluation-store";
+import { ReviewItemCard } from "@/features/evaluation/components/ReviewItemCard";
+import {
+  getServerStudiesSnapshot,
+  getServerTodaySnapshot,
+  getStudiesSnapshot,
+  getTodaySnapshot,
+  parseStudies,
+  subscribeStudies,
+  subscribeToday,
+} from "@/features/review/study-store";
 
 /**
  * 검토 대기 화면(기획서 5.4). AI가 제안한 보완·확인 항목은 확정된 오개념이 아니라 검토 대기 항목이며,
- * 사용자가 수용·수정·보류·삭제한다. AI 평가가 아직 없어서 지금은 빈 상태만 보여준다.
+ * 사용자가 수용·수정·보류·삭제한다. 항목마다 근거 유형과(있으면) 자료 원문을 함께 보여 준다.
  */
 export function ReviewItems() {
+  const itemsRaw = useSyncExternalStore(subscribeEvaluations, getReviewItemsSnapshot, getServerEvaluationSnapshot);
+  const studiesRaw = useSyncExternalStore(subscribeStudies, getStudiesSnapshot, getServerStudiesSnapshot);
+  const today = useSyncExternalStore(subscribeToday, getTodaySnapshot, getServerTodaySnapshot);
+
+  const titles = useMemo(() => new Map(parseStudies(studiesRaw).map((s) => [s.id, s.title])), [studiesRaw]);
+  const items = useMemo(
+    () =>
+      parseReviewItems(itemsRaw)
+        .filter((i) => i.status !== "deleted" && titles.has(i.studyId))
+        .sort((a, b) => b.createdAt - a.createdAt),
+    [itemsRaw, titles],
+  );
+
+  const groups: { title: string; hint?: string; list: ReviewItem[] }[] = [
+    { title: "검토 대기", list: items.filter((i) => i.status === "pending") },
+    { title: "보류", hint: "나중에 다시 보려고 미뤄 둔 항목이에요.", list: items.filter((i) => i.status === "deferred") },
+    { title: "처리한 항목", hint: "수용하거나 수정한 항목이에요.", list: items.filter((i) => i.status === "accepted" || i.status === "edited") },
+  ];
+
   return (
     <div className="mx-auto flex w-full max-w-[1152px] flex-col gap-6 px-4 py-6 md:gap-8 md:px-8 md:py-8">
       <header className="flex flex-col gap-1">
@@ -14,18 +53,42 @@ export function ReviewItems() {
         </p>
       </header>
 
-      <section aria-label="검토 대기 목록" className="flex flex-col items-center gap-3 rounded-2xl border border-line bg-white px-5 py-12 text-center">
-        <p className="text-[16px] font-semibold leading-[22px] text-ink">아직 검토할 항목이 없어요</p>
-        <p className="max-w-[420px] text-[13px] leading-5 text-muted">
-          AI 확인 기능이 준비되면 제안이 여기에 모입니다. 항목마다 근거 유형(내 자료 / AI 일반 지식)과 해당 답안을 함께 보여드려요.
+      {today === 0 ? (
+        <p role="status" className="px-1 py-8 text-center text-[13px] leading-5 text-muted">
+          불러오는 중이에요…
         </p>
-        <Link
-          href="/home"
-          className="mt-2 inline-flex items-center justify-center rounded-full border border-brand bg-white px-4 py-2.5 text-[12px] font-semibold leading-4 text-brand hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-        >
-          오늘의 복습으로 가기
-        </Link>
-      </section>
+      ) : items.length === 0 ? (
+        <section aria-label="검토 대기 목록" className="flex flex-col items-center gap-3 rounded-2xl border border-line bg-white px-5 py-12 text-center">
+          <p className="text-[16px] font-semibold leading-[22px] text-ink">아직 검토할 항목이 없어요</p>
+          <p className="max-w-[420px] text-[13px] leading-5 text-muted">
+            설명을 마친 뒤 ‘AI 피드백 받기’를 누르면 보완하거나 확인할 항목이 여기에 모여요. 항목마다 근거 유형(내 자료 / AI 일반 지식)과 해당 답안을 함께 보여 드려요.
+          </p>
+          <Link
+            href="/home"
+            className="mt-2 inline-flex items-center justify-center rounded-full border border-brand bg-white px-4 py-2.5 text-[12px] font-semibold leading-4 text-brand hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          >
+            오늘의 복습으로 가기
+          </Link>
+        </section>
+      ) : (
+        groups
+          .filter((g) => g.list.length > 0)
+          .map((g) => (
+            <section key={g.title} aria-label={g.title} className="flex flex-col gap-3">
+              <div className="flex flex-col gap-0.5">
+                <h2 className="text-[14px] font-semibold leading-5 text-ink">
+                  {g.title} <span className="tabular-nums text-muted">{g.list.length}</span>
+                </h2>
+                {g.hint && <p className="text-[12px] leading-[18px] text-muted">{g.hint}</p>}
+              </div>
+              <ul className="grid gap-3 md:grid-cols-2">
+                {g.list.map((i) => (
+                  <ReviewItemCard key={i.id} item={i} studyTitle={titles.get(i.studyId)} />
+                ))}
+              </ul>
+            </section>
+          ))
+      )}
     </div>
   );
 }
