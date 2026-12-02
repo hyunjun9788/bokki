@@ -1,26 +1,45 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/* 디자인 토큰 — Figma 랜딩 페이지 v2 기준 */
+@theme {
+  --font-sans: var(--font-pretendard), system-ui, sans-serif;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --color-brand: #5b44c4;
+  --color-brand-50: #ede9fe;
+  --color-brand-900: #2e2363;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-ink: #1b1a24;
+  --color-muted: #555366;
+  --color-line: #e2e0ec;
+  --color-surface: #f8f7fa;
+  --color-surface-2: #f3f1f8;
+  --color-track: #eae7f2;
+  --color-chip: #e2dfec;
+  --color-chip-2: #d8d4e4;
+  --color-placeholder: #6b7280;
+
+  --color-ok-bg: #eef9f2;
+  --color-ok-fg: #14532d;
+  --color-warn-bg: #fff8eb;
+  --color-warn-fg: #78350f;
+  --color-bad-bg: #fef2f2;
+  --color-bad-fg: #991b1b;
+
+  --color-device: #0d0e14;
+  --color-device-edge: #383940;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: #fff;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }
