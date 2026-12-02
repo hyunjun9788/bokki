@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { PeekVideo } from "./PeekVideo";
 import { Asset, Icon } from "./ui";
 
@@ -118,9 +119,19 @@ export function Hero() {
       </div>
 
       {/* 태블릿 목업 + 하단 보라 밴드 */}
-      <div className="relative w-full px-4 pt-2 md:px-12 xl:px-[216px]">
+      <div className="relative mt-10 w-full px-4 pt-2 md:px-12 lg:mt-0 xl:px-[216px]">
         <div className="absolute inset-x-0 bottom-0 h-24 bg-brand md:h-32" aria-hidden />
-        <div className="relative mx-auto w-full max-w-[848px] rounded-t-2xl border-x-4 border-t-4 border-device-edge bg-device px-3 pt-3 shadow-xl">
+        {/* lg 미만: 목업 뒤에 숨어 있다가 윗면 위로 올라오는 캐릭터(lg 이상은 왼쪽 빼꼼 영상을 쓴다).
+            목업(z-10)이 위에 있어 숨은 동안 가려지고, 글로벌 CSS의 .animate-rise 가 위로 밀어 올린다. */}
+        <Image
+          src="/landing/character-rise.png"
+          alt=""
+          width={120}
+          height={107}
+          aria-hidden
+          className="animate-rise pointer-events-none absolute right-10 top-2 z-0 mix-blend-multiply brightness-[1.06] md:right-24 lg:hidden"
+        />
+        <div className="relative z-10 mx-auto w-full max-w-[848px] rounded-t-2xl border-x-4 border-t-4 border-device-edge bg-device px-3 pt-3 shadow-xl">
           <div className="overflow-hidden rounded-t-xl border border-line bg-white">
             <div className="flex items-center justify-between border-b border-line bg-surface px-4 py-2">
               <div className="flex items-center gap-2">
