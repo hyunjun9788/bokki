@@ -1,11 +1,16 @@
 "use client";
 
-import { useId, useState, type FormEvent, type ReactNode } from "react";
+import { useId, useMemo, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import {
   MATERIAL_MAX_CHARS,
   TITLE_MAX_CHARS,
+  getServerTopicDraftSnapshot,
+  getTopicDraftSnapshot,
+  parseTopicDraft,
   saveTopicDraft,
+  subscribeTopicDraft,
+  type TopicDraft,
   type TopicMode,
 } from "@/lib/topic-draft";
 
@@ -70,7 +75,14 @@ function Field({
   );
 }
 
+/** 이전에 입력한 주제가 있으면 채워서 보여준다(질문 단계에서 돌아왔을 때). */
 export function TopicStartForm() {
+  const raw = useSyncExternalStore(subscribeTopicDraft, getTopicDraftSnapshot, getServerTopicDraftSnapshot);
+  const initial = useMemo(() => parseTopicDraft(raw), [raw]);
+  return <StartForm key={raw ?? "empty"} initial={initial} />;
+}
+
+function StartForm({ initial }: { initial: TopicDraft | null }) {
   const router = useRouter();
   const uid = useId();
   const ids = {
@@ -80,11 +92,11 @@ export function TopicStartForm() {
     material: `${uid}-material`,
   };
 
-  const [title, setTitle] = useState("");
-  const [purpose, setPurpose] = useState("");
-  const [scope, setScope] = useState("");
-  const [mode, setMode] = useState<TopicMode | null>(null);
-  const [materialText, setMaterialText] = useState("");
+  const [title, setTitle] = useState(initial?.title ?? "");
+  const [purpose, setPurpose] = useState(initial?.purpose ?? "");
+  const [scope, setScope] = useState(initial?.scope ?? "");
+  const [mode, setMode] = useState<TopicMode | null>(initial?.mode ?? null);
+  const [materialText, setMaterialText] = useState(initial?.materialText ?? "");
   const [errors, setErrors] = useState<Errors>({});
 
   function onSubmit(e: FormEvent) {
@@ -101,8 +113,9 @@ export function TopicStartForm() {
 
     const ok = saveTopicDraft({
       title: cleanTitle,
-      purpose: purpose.trim(),
-      scope: scope.trim(),
+      // 학습 목적·범위는 자료 없이 시작할 때만 받는다(기획서 3장). 자료 모드에서는 저장하지 않는다.
+      purpose: mode === "general" ? purpose.trim() : "",
+      scope: mode === "general" ? scope.trim() : "",
       mode: mode as TopicMode,
       materialText: mode === "material" ? materialText.trim() : "",
       savedAt: Date.now(),
@@ -201,41 +214,44 @@ export function TopicStartForm() {
         </Field>
       )}
 
-      <details className="group rounded-2xl border border-line bg-white">
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-2 rounded-2xl px-4 py-3 text-[13px] font-semibold leading-5 text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
-          <span>
-            학습 목적과 범위 <span className="font-normal text-muted">(선택)</span>
-          </span>
-          <span aria-hidden className="text-muted transition-transform group-open:rotate-180">
-            ▾
-          </span>
-        </summary>
-        <div className="flex flex-col gap-4 border-t border-line px-4 py-4">
-          <Field id={ids.purpose} label="학습 목적" hint="예: 대학 시험, 자격증, 면접 준비">
-            <input
-              id={ids.purpose}
-              type="text"
-              value={purpose}
-              maxLength={100}
-              onChange={(e) => setPurpose(e.target.value)}
-              className={inputClass}
-            />
-          </Field>
-          <Field id={ids.scope} label="범위" hint="예: 전체 흐름, 3단원까지">
-            <input
-              id={ids.scope}
-              type="text"
-              value={scope}
-              maxLength={100}
-              onChange={(e) => setScope(e.target.value)}
-              className={inputClass}
-            />
-          </Field>
-          <p className="text-[12px] leading-[18px] text-muted">
-            비워 두면 일반적인 개념·관계·과정을 묻는 질문을 보여 드리고, 다음 단계에서 범위를 바꿀 수 있어요.
-          </p>
-        </div>
-      </details>
+      {mode !== "material" && (
+        <details open={!!(initial?.purpose || initial?.scope)} className="group rounded-2xl border border-line bg-white">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 rounded-2xl px-4 py-3 text-[13px] font-semibold leading-5 text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+            <span>
+              학습 목적과 범위 <span className="font-normal text-muted">(선택)</span>
+            </span>
+            <span aria-hidden className="text-muted transition-transform group-open:rotate-180">
+              ▾
+            </span>
+          </summary>
+          <div className="flex flex-col gap-4 border-t border-line px-4 py-4">
+            <Field id={ids.purpose} label="학습 목적" hint="예: 개인 공부, 대학 시험, 자격증, 업무 공부">
+              <input
+                id={ids.purpose}
+                type="text"
+                value={purpose}
+                maxLength={100}
+                onChange={(e) => setPurpose(e.target.value)}
+                className={inputClass}
+              />
+            </Field>
+            <Field id={ids.scope} label="범위" hint="주제 안에서 복습할 부분을 구체적인 이름으로 적어요. 책의 장·쪽 번호는 AI가 알 수 없어요. 예: 주제가 ‘세포 호흡’이면 → ‘해당 과정부터 TCA 회로까지’">
+              <input
+                id={ids.scope}
+                type="text"
+                value={scope}
+                maxLength={100}
+                onChange={(e) => setScope(e.target.value)}
+                placeholder="예: 해당 과정부터 TCA 회로까지"
+                className={inputClass}
+              />
+            </Field>
+            <p className="text-[12px] leading-[18px] text-muted">
+              비워 두면 일반적인 개념·관계·과정을 묻는 질문을 보여 드려요. 질문이 맞지 않으면 다음 단계에서 고치거나 직접 쓸 수 있어요.
+            </p>
+          </div>
+        </details>
+      )}
 
       {errors.save && (
         <p role="alert" className="text-[12px] leading-[18px] text-bad-fg">
