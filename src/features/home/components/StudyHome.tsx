@@ -60,6 +60,11 @@ function DueCard({ study, today, primary, onResult }: { study: Study; today: num
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="rounded-full bg-brand-50 px-2.5 py-1 text-[11px] font-medium leading-4 text-brand-900">{dueLabel(study, today)}</span>
           <span className={chipQuiet}>{basisLabel(study)}</span>
+          {study.tags.map((t) => (
+            <span key={t} className="rounded-full bg-brand-50 px-2.5 py-1 text-[11px] font-medium leading-4 text-brand-900">
+              {t}
+            </span>
+          ))}
           <span className="text-[11px] leading-4 text-muted">{INTERVAL_DAYS[step]}일 간격 복습</span>
           {study.mode === "general" && (
             <span className="rounded-full bg-warn-bg px-2.5 py-1 text-[11px] font-medium leading-4 text-warn-fg">교재 확인 필요할 수 있음</span>

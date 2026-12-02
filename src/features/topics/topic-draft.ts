@@ -1,3 +1,4 @@
+import { parseTags } from "@/features/topics/tags";
 import type { topics } from "@/server/db/schema";
 
 /**
@@ -19,6 +20,10 @@ export type TopicDraft = {
   /** 선택: 범위 */
   scope: string;
   mode: TopicMode;
+  /** 선택: 사용자가 붙인 태그(여러 개) */
+  tags: string[];
+  /** 선택: 넣을 폴더(없으면 미분류) */
+  folderId: string | null;
   /** mode 가 material 일 때만 값이 있다. 자료 버전 1의 내용이 된다. */
   materialText: string;
   savedAt: number;
@@ -76,6 +81,8 @@ export function parseTopicDraft(raw: string | null): TopicDraft | null {
       purpose: typeof d.purpose === "string" ? d.purpose : "",
       scope: typeof d.scope === "string" ? d.scope : "",
       mode: d.mode,
+      tags: parseTags(d.tags),
+      folderId: typeof d.folderId === "string" ? d.folderId : null,
       materialText: typeof d.materialText === "string" ? d.materialText : "",
       savedAt: typeof d.savedAt === "number" ? d.savedAt : 0,
     };

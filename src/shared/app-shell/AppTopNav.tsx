@@ -35,7 +35,7 @@ export function AppTopNav() {
 
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-white/95 backdrop-blur">
-      <div className="mx-auto flex w-full max-w-[1100px] flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 md:px-8">
+      <div className="mx-auto flex w-full max-w-[1216px] flex-wrap items-center gap-x-6 gap-y-1 px-4 py-2 md:px-8">
         <Link href="/home" className="flex shrink-0 items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
           <span className="flex size-7 items-center justify-center rounded-md bg-brand">
             <Icon name="header-logo" />
@@ -81,6 +81,9 @@ export function AppTopNav() {
           >
             <AppIcon name="plus" size={16} />새 학습 시작
           </Link>
+          <span aria-label="내 계정" className="hidden size-8 items-center justify-center rounded-full bg-brand-50 text-[12px] font-semibold leading-4 text-brand-900 md:flex">
+            보
+          </span>
         </div>
       </div>
     </header>
