@@ -65,7 +65,7 @@ export function PainPoints() {
               <div className="flex flex-col gap-[3px] pl-2">
                 <h3 className="text-base font-bold leading-[22px] text-brand"># 일반 AI 채팅은 단발성으로 끝나요</h3>
                 <p className="text-[12px] leading-[19.5px] tracking-[0.1px] text-muted">
-                  모르는 개념을 물어볼 순 있지만, 내가 빠뜨린 단계를 내 노트 원문과 대조하거나 회차별로 비교해 주진 않아요.
+                  모르는 개념을 물어볼 순 있지만, 내가 빠뜨린 단계를 내 노트 원문과 대조하거나 <br className="hidden lg:block" />회차별로 비교해 주진 않아요.
                 </p>
               </div>
               <Face emoji="🤖" position="absolute -top-7 right-16" />
@@ -81,7 +81,7 @@ export function PainPoints() {
               <div className="flex flex-col gap-[3px]">
                 <h3 className="text-base font-bold leading-[22px] text-brand"># 자료가 없거나, 복습 주기를 놓치기 쉬워요</h3>
                 <p className="text-[12px] leading-[19.5px] tracking-[0.1px] text-muted">
-                  종이책으로 공부해 파일이 없어도 설명을 점검하고 싶고, 1일·3일·7일 뒤에 이전 답을 가린 채 다시 꺼내 보고 싶어요.
+                  종이책으로 공부해 파일이 없어도 설명을 점검하고 싶고, 1일·3일·7일 뒤에 이전 답을 가린 채 <br className="hidden lg:block" />다시 꺼내 보고 싶어요.
                 </p>
               </div>
             </div>
