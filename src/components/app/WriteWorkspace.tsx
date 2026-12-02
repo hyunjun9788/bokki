@@ -153,8 +153,7 @@ function Editor({ topic, question }: { topic: TopicDraft; question: QuestionDraf
         </p>
       </section>
 
-      <div className="grid items-start gap-4 xl:grid-cols-[1fr_320px]">
-        <div className="flex min-w-0 flex-col gap-4">
+      <div className="flex flex-col gap-4">
           <section className="flex flex-col gap-2 rounded-2xl border border-line bg-white p-4" aria-labelledby="draw-title">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 id="draw-title" className="text-[14px] font-semibold leading-5 text-ink">
@@ -181,11 +180,14 @@ function Editor({ topic, question }: { topic: TopicDraft; question: QuestionDraf
                 그림판을 숨겼어요. 아래 글로만 설명해 주세요. 그린 그림은 지워지지 않고 다시 켜면 돌아와요.
               </p>
             ) : (
-              <div className="h-[520px] overflow-hidden rounded-xl border border-line">
+              <div className="h-[75dvh] min-h-[560px] max-h-[960px] overflow-hidden rounded-xl border border-line">
                 <ExcalidrawCanvas initial={canvasInitial} onSceneChange={onSceneChange} />
               </div>
             )}
           </section>
+
+        {/* 그림판 아래: 내 설명과 보조 패널(AI 확인·참고 자료)을 나란히 둔다. */}
+        <div className="grid items-start gap-4 xl:grid-cols-[1fr_320px]">
 
           <section className="flex flex-col gap-2 rounded-2xl border border-line bg-white p-4" aria-labelledby="text-title">
             <h2 id="text-title" className="text-[14px] font-semibold leading-5 text-ink">
@@ -211,7 +213,6 @@ function Editor({ topic, question }: { topic: TopicDraft; question: QuestionDraf
               {answer.length.toLocaleString()} / {ANSWER_MAX_CHARS.toLocaleString()}자
             </p>
           </section>
-        </div>
 
         <aside className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5 rounded-2xl border border-line bg-white p-4">
@@ -269,6 +270,7 @@ function Editor({ topic, question }: { topic: TopicDraft; question: QuestionDraf
             </p>
           )}
         </aside>
+      </div>
       </div>
     </div>
   );
