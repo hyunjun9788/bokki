@@ -43,3 +43,6 @@ next-env.d.ts
 
 # 디자인 원본 소스(웹에 서빙·커밋하지 않음)
 /assets-src/
+
+# Excalidraw 글꼴(빌드 전 scripts/copy-excalidraw-assets.mjs 가 복사)
+/public/excalidraw-assets/
