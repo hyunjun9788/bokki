@@ -1,0 +1,15 @@
+﻿services:
+  db:
+    image: postgres:17
+    container_name: bokki-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: bokki
+      POSTGRES_PASSWORD: bokki
+      POSTGRES_DB: bokki
+    ports:
+      - "5432:5432"
+    volumes:
+      - bokki-pgdata:/var/lib/postgresql/data
+volumes:
+  bokki-pgdata:
