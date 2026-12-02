@@ -2,7 +2,7 @@ import { Footer } from "@/components/landing/Footer";
 import { Header } from "@/components/landing/Header";
 import { Hero } from "@/components/landing/Hero";
 import { PainPoints } from "@/components/landing/PainPoints";
-import { PreRegisterCta } from "@/components/landing/PreRegisterCta";
+import { TestSignupCta } from "@/components/landing/TestSignupCta";
 import { ReportShowcase } from "@/components/landing/ReportShowcase";
 import { ResearchEvidence } from "@/components/landing/ResearchEvidence";
 import { SourceVerification } from "@/components/landing/SourceVerification";
@@ -19,7 +19,7 @@ export default function Home() {
         <SpacedRecall />
         <ResearchEvidence />
         <PainPoints />
-        <PreRegisterCta />
+        <TestSignupCta />
       </main>
       <Footer />
     </>

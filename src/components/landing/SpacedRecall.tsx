@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { CTA_LABEL, ctaLinkProps } from "./cta";
 import { Icon } from "./ui";
 
 export function SpacedRecall() {
@@ -23,11 +24,11 @@ export function SpacedRecall() {
         </p>
         <div className="pt-1">
           <a
-            href="#start"
+            {...ctaLinkProps()}
             className="flex items-center gap-1 rounded-full bg-white px-6 py-2 text-[14px] font-semibold leading-5 tracking-[0.1px] text-brand shadow-md hover:bg-brand-50"
           >
             <Icon name="spaced-cta" />
-            사전 신청하기
+            {CTA_LABEL}
           </a>
         </div>
 

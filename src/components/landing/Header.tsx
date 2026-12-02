@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ctaLinkProps } from "./cta";
 import { Icon } from "./ui";
 
 const NAV = [
@@ -32,13 +33,13 @@ export function Header() {
             href="#hero-demo"
             className="hidden px-2 py-1 text-[12px] font-semibold leading-4 tracking-[0.2px] text-muted hover:text-ink md:block"
           >
-            체험하기
+            예시 보기
           </a>
           <a
-            href="#start"
+            {...ctaLinkProps()}
             className="rounded-full bg-brand px-4 py-1 text-[12px] font-semibold leading-4 tracking-[0.2px] text-white hover:bg-brand-900"
           >
-            무료로 시작
+            테스트 신청
           </a>
         </div>
       </div>

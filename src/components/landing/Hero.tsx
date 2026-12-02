@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { CTA_LABEL, ctaLinkProps } from "./cta";
 import { PeekVideo } from "./PeekVideo";
 import { Asset, Icon } from "./ui";
 
@@ -109,11 +110,11 @@ export function Hero() {
         </p>
         <div className="pt-1">
           <a
-            href="#start"
+            {...ctaLinkProps()}
             className="flex items-center gap-2 rounded-full bg-brand px-6 py-2 text-[14px] font-semibold leading-5 tracking-[0.1px] text-white shadow-md hover:bg-brand-900"
           >
             <Icon name="hero-cta" />
-            가입 없이 바로 해 보기
+            {CTA_LABEL}
           </a>
         </div>
       </div>
