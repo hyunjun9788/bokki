@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { TopicStartForm } from "@/components/app/TopicStartForm";
 
 export const metadata: Metadata = { title: "새 학습 시작" };
@@ -15,7 +16,10 @@ export default function NewTopicPage() {
           주제를 적고, 가지고 있는 자료가 있는지 골라 주세요. 선택에 따라 확인하는 기준이 달라져요.
         </p>
       </header>
-      <TopicStartForm />
+      {/* useSearchParams 를 쓰는 클라이언트 컴포넌트는 Suspense 로 감싼다(Next 문서). */}
+      <Suspense fallback={<p className="text-[14px] leading-5 text-muted">입력 화면을 불러오는 중이에요…</p>}>
+        <TopicStartForm />
+      </Suspense>
     </div>
   );
 }
