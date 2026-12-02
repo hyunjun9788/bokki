@@ -25,23 +25,22 @@ const MODES: {
   value: TopicMode;
   title: string;
   desc: string;
-  basis: string;
   criteria: string;
+  /** 선택했을 때만 덧붙이는 안내 */
+  note?: string;
 }[] = [
   {
     value: "material",
-    title: "내 자료로 시작",
-    desc: "강의 노트처럼 가지고 있는 글을 붙여 넣어요.",
-    basis: "근거: 내 자료",
-    criteria: "등록한 자료를 기준으로 확인해요. 지적마다 원문 발췌를 함께 보여 드려요.",
+    title: "내 자료로 복습하기",
+    desc: "강의 자료나 노트를 활용해 복습해요.",
+    criteria: "내 자료를 기준으로 AI 피드백을 제공해요.",
   },
   {
     value: "general",
-    title: "자료 없이 시작",
-    desc: "종이책으로 공부했거나 자료가 없어도 주제만으로 시작해요.",
-    basis: "근거: AI 일반 지식",
-    criteria:
-      "교재 기준 평가가 아니에요. 읽으신 책에서 빠졌다고 단정하지 않고, 확인이 필요한 항목으로 제안해요.",
+    title: "자료 없이 복습하기",
+    desc: "공부한 주제만으로 바로 시작해요.",
+    criteria: "AI의 일반 지식을 바탕으로 피드백을 제공해요.",
+    note: "특정 교재나 강의 내용을 기준으로 평가하는 건 아니에요.",
   },
 ];
 
@@ -127,8 +126,8 @@ function StartForm({ initial, presetMode, presetFolder }: { initial: TopicDraft 
     e.preventDefault();
     const next: Errors = {};
     const cleanTitle = title.trim();
-    if (!cleanTitle) next.title = "무엇을 복습할지 주제를 입력해 주세요.";
-    if (!mode) next.mode = "자료가 있는지 선택해 주세요.";
+    if (!cleanTitle) next.title = "복습 주제를 입력해 주세요.";
+    if (!mode) next.mode = "자료 유무를 선택해 주세요.";
     if (mode === "material" && !materialText.trim()) next.material = "자료로 쓸 글을 붙여 넣어 주세요.";
     if (Object.keys(next).length > 0) {
       setErrors(next);
@@ -155,33 +154,33 @@ function StartForm({ initial, presetMode, presetFolder }: { initial: TopicDraft 
 
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-6">
-      <Field id={ids.title} label="주제" required error={errors.title} hint="예: 세포 호흡, 금리 인상의 파급 경로">
+      <Field id={ids.title} label="복습 주제" required error={errors.title} hint="예: 세포 호흡, 금리 인상의 파급 경로">
         <input
           id={ids.title}
           type="text"
           value={title}
           maxLength={TITLE_MAX_CHARS}
           onChange={(e) => setTitle(e.target.value)}
-          placeholder="복습하고 싶은 주제를 적어 주세요"
+          placeholder="어떤 내용을 공부했나요?"
           aria-invalid={!!errors.title}
           aria-describedby={errors.title ? `${ids.title}-error` : undefined}
           className={inputClass}
         />
       </Field>
 
-      <Field id={ids.tags} label="태그" hint="과목·시험·단원처럼 나중에 모아 볼 이름을 붙여요. Enter 또는 쉼표로 여러 개를 추가할 수 있어요.">
-        <TagInput id={ids.tags} tags={tags} onChange={setTags} suggestions={tagSuggestions} />
-      </Field>
-
       {folders.length > 0 && (
-        <Field id={ids.folder} label="폴더" hint="고르지 않으면 미분류에 들어가요. 나중에 옮길 수 있어요.">
+        <Field id={ids.folder} label="폴더" hint="나중에 변경할 수 있어요.">
           <FolderPicker id={ids.folder} folders={folders} value={validFolderId} onChange={setFolderId} />
         </Field>
       )}
 
+      <Field id={ids.tags} label="태그" hint="관련 복습 내용을 쉽게 찾을 수 있어요.">
+        <TagInput id={ids.tags} tags={tags} onChange={setTags} suggestions={tagSuggestions} />
+      </Field>
+
       <fieldset className="flex flex-col gap-2" aria-describedby={errors.mode ? `${uid}-mode-error` : undefined}>
         <legend className="mb-1.5 text-[13px] font-semibold leading-5 text-ink">
-          자료가 있나요?<span className="text-brand"> *</span>
+          공부한 자료가 있나요?<span className="text-brand"> *</span>
         </legend>
         <div className="grid gap-3 md:grid-cols-2">
           {MODES.map((m) => {
@@ -211,8 +210,8 @@ function StartForm({ initial, presetMode, presetFolder }: { initial: TopicDraft 
                   </span>
                 </span>
                 <span className="mt-auto flex flex-col gap-1 rounded-xl bg-surface px-3 py-2">
-                  <span className="text-[11px] font-medium leading-4 text-brand">{m.basis}</span>
                   <span className="text-[12px] leading-[18px] tracking-[0.1px] text-ink">{m.criteria}</span>
+                  {checked && m.note && <span className="text-[12px] leading-[18px] tracking-[0.1px] text-muted">{m.note}</span>}
                 </span>
               </label>
             );
@@ -231,7 +230,7 @@ function StartForm({ initial, presetMode, presetFolder }: { initial: TopicDraft 
           label="참고 자료"
           required
           error={errors.material}
-          hint="텍스트만 붙여 넣을 수 있어요. 등록한 자료는 복습 중에는 기본적으로 가려져요."
+          hint="텍스트를 붙여 넣어 주세요. 복습할 때는 기본으로 가려져요."
         >
           <textarea
             id={ids.material}
@@ -254,14 +253,14 @@ function StartForm({ initial, presetMode, presetFolder }: { initial: TopicDraft 
         <details open={!!(initial?.purpose || initial?.scope)} className="group rounded-2xl border border-line bg-white">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-2 rounded-2xl px-4 py-3 text-[13px] font-semibold leading-5 text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
             <span>
-              학습 목적과 범위 <span className="font-normal text-muted">(선택)</span>
+              복습 목적 및 범위 <span className="font-normal text-muted">(선택)</span>
             </span>
             <span aria-hidden className="text-muted transition-transform group-open:rotate-180">
               ▾
             </span>
           </summary>
           <div className="flex flex-col gap-4 border-t border-line px-4 py-4">
-            <Field id={ids.purpose} label="학습 목적" hint="예: 개인 공부, 대학 시험, 자격증, 업무 공부">
+            <Field id={ids.purpose} label="복습 목적" hint="예: 대학 시험, 자격증, 업무 공부">
               <input
                 id={ids.purpose}
                 type="text"
@@ -271,7 +270,7 @@ function StartForm({ initial, presetMode, presetFolder }: { initial: TopicDraft 
                 className={inputClass}
               />
             </Field>
-            <Field id={ids.scope} label="범위" hint="주제 안에서 복습할 부분을 구체적인 이름으로 적어요. 책의 장·쪽 번호는 AI가 알 수 없어요. 예: 주제가 ‘세포 호흡’이면 → ‘해당 과정부터 TCA 회로까지’">
+            <Field id={ids.scope} label="범위" hint="복습할 부분을 내용 이름으로 적어 주세요. 책의 장·쪽 번호는 AI가 알 수 없어요.">
               <input
                 id={ids.scope}
                 type="text"
@@ -283,7 +282,7 @@ function StartForm({ initial, presetMode, presetFolder }: { initial: TopicDraft 
               />
             </Field>
             <p className="text-[12px] leading-[18px] text-muted">
-              비워 두면 일반적인 개념·관계·과정을 묻는 질문을 보여 드려요. 질문이 맞지 않으면 다음 단계에서 고치거나 직접 쓸 수 있어요.
+              비워 두면 일반적인 질문을 보여 드려요. 다음 단계에서 고치거나 직접 쓸 수 있어요.
             </p>
           </div>
         </details>
@@ -300,7 +299,7 @@ function StartForm({ initial, presetMode, presetFolder }: { initial: TopicDraft 
           type="submit"
           className="rounded-full bg-brand px-6 py-2.5 text-[14px] font-semibold leading-5 tracking-[0.1px] text-white shadow-md hover:bg-brand-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
         >
-          질문 고르러 가기
+          다음: 복습 질문 선택
         </button>
       </div>
     </form>
