@@ -25,7 +25,7 @@ export function AppBottomNav() {
             <Link
               key={t.key}
               href={t.href}
-              aria-current={current ? (t.scrollId ? "location" : "page") : undefined}
+              aria-current={current ? "page" : undefined}
               className={`flex flex-col items-center gap-0.5 rounded-lg py-2 text-[11px] font-medium leading-[14px] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand ${
                 current ? "text-brand" : "text-muted"
               }`}

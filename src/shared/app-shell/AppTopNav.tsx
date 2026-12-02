@@ -55,7 +55,7 @@ export function AppTopNav() {
               <Link
                 key={t.key}
                 href={t.href}
-                aria-current={current ? (t.scrollId ? "location" : "page") : undefined}
+                aria-current={current ? "page" : undefined}
                 className={`shrink-0 rounded-lg px-3 py-1.5 text-[14px] font-semibold leading-5 tracking-[0.1px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
                   current ? "bg-brand-50 text-brand-900" : "text-muted hover:bg-surface-2"
                 }`}
@@ -69,7 +69,7 @@ export function AppTopNav() {
         <div className="ml-auto flex shrink-0 items-center gap-2">
           {dueCount > 0 && (
             <Link
-              href="/home#today-review"
+              href="/home"
               className="hidden rounded-full border border-line bg-surface px-3 py-1.5 text-[11px] font-medium leading-4 text-muted tabular-nums hover:bg-surface-2 md:inline-block"
             >
               오늘 복습 대기 {dueCount}건
