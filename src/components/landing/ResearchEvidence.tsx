@@ -124,7 +124,7 @@ export function ResearchEvidence() {
         {/* 모바일 요약 */}
         <aside className="rounded-2xl border-2 border-brand bg-white p-4 md:hidden">
           <p className="text-[11px] font-medium leading-4 text-brand">근거 대조 + 간격 복습</p>
-          <p className="text-[18px] font-semibold leading-7 text-ink">일반 AI 채팅과 달리 복습이 쌓여요</p>
+          <p className="text-[18px] font-semibold leading-7 text-ink">근거 대조와 간격 복습을 한 흐름으로</p>
         </aside>
       </Container>
     </section>

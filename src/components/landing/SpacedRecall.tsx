@@ -16,7 +16,7 @@ export function SpacedRecall() {
         />
         <p className="text-[11px] font-medium leading-4 text-brand-50">Spaced Recall</p>
         <h2 className="text-center text-[24px] font-semibold leading-8 tracking-[-0.25px] text-white md:text-[28px] md:leading-9">
-          잊기 전에 다시, 백지 복습
+          잊기 전에 다시 꺼내 보기
         </h2>
         <p className="max-w-[448px] text-center text-[14px] leading-5 text-brand-50">
           1일·3일·7일 간격으로 복습 목록에 올려 드려요(바꾸거나 건너뛸 수 있어요).<br className="hidden md:block" /> 이전 답을 가린 채 기억나는 만큼 직접 꺼내 보세요.

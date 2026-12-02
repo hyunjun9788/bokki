@@ -63,9 +63,9 @@ export function PainPoints() {
               className={`${BUBBLE} rounded-[40px] rounded-bl-none bg-white/90 shadow-[0_14px_34px_rgba(91,68,196,0.14)] lg:absolute lg:-top-16 lg:left-[46%] lg:right-0 lg:rounded-[9999px] lg:rounded-bl-none`}
             >
               <div className="flex flex-col gap-[3px] pl-2">
-                <h3 className="text-base font-bold leading-[22px] text-brand"># 일반 AI 채팅은 단발성으로 끝나요</h3>
+                <h3 className="text-base font-bold leading-[22px] text-brand"># 대화만으로는 복습이 이어지기 어려워요</h3>
                 <p className="text-[12px] leading-[19.5px] tracking-[0.1px] text-muted">
-                  모르는 개념을 물어볼 순 있지만, 내가 빠뜨린 단계를 내 노트 원문과 대조하거나 <br className="hidden lg:block" />회차별로 비교해 주진 않아요.
+                  모르는 개념을 물어볼 순 있지만, 내가 빠뜨린 단계를 내 노트 원문과 대조하거나 <br className="hidden lg:block" />회차별로 비교하는 건 따로 챙겨야 해요.
                 </p>
               </div>
               <Face emoji="🤖" position="absolute -top-7 right-16" />
