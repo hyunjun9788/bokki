@@ -7,6 +7,14 @@ const PATHS = {
   calendar: "M4.5 6.5h15v13h-15zM4.5 10.5h15M8.5 4v4M15.5 4v4M9 15l2 2 4-4",
   warning: "M12 4 3 19.5h18L12 4ZM12 10v4.5M12 17v.01",
   plus: "M12 5v14M5 12h14",
+  filter: "M4 5.5h16l-6 7v6l-4-2v-4l-6-7Z",
+  star: "M12 4.5l2.3 4.8 5.2.7-3.8 3.7.9 5.2L12 16.4l-4.6 2.5.9-5.2L4.5 10l5.2-.7L12 4.5Z",
+  inbox: "M4.5 13.5l2-7h11l2 7v5h-15v-5ZM4.5 13.5h4.5l1 2h4l1-2h4.5",
+  grid: "M4.5 4.5h6v6h-6zM13.5 4.5h6v6h-6zM4.5 13.5h6v6h-6zM13.5 13.5h6v6h-6z",
+  hash: "M9.5 4.5 8 19.5M16 4.5l-1.5 15M5 9h14.5M4.5 15H19",
+  doc: "M7 4.5h7.5L18 8v11.5H7v-15ZM14.5 4.5V8H18M9.5 12h5M9.5 15h5",
+  dots: "M6 12h.01M12 12h.01M18 12h.01",
+  folderPlus: "M3.5 6.5A1.5 1.5 0 0 1 5 5h4l2 2.5h8A1.5 1.5 0 0 1 20.5 9v8.5A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5v-11ZM12 11v5M9.5 13.5h5",
   play: "M8 5.5v13l10-6.5-10-6.5Z",
   chevron: "m9.5 6 6 6-6 6",
   folder: "M3.5 6.5A1.5 1.5 0 0 1 5 5h4l2 2.5h8A1.5 1.5 0 0 1 20.5 9v8.5A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5v-11Z",
@@ -20,14 +28,14 @@ const PATHS = {
 
 export type IconName = keyof typeof PATHS;
 
-export function AppIcon({ name, size = 18 }: { name: IconName; size?: number }) {
+export function AppIcon({ name, size = 18, filled = false }: { name: IconName; size?: number; filled?: boolean }) {
   const d: ReactNode = <path d={PATHS[name]} />;
   return (
     <svg
       width={size}
       height={size}
       viewBox="0 0 24 24"
-      fill="none"
+      fill={filled ? "currentColor" : "none"}
       stroke="currentColor"
       strokeWidth={1.8}
       strokeLinecap="round"
