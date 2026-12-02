@@ -13,6 +13,10 @@ import {
   type TopicDraft,
   type TopicMode,
 } from "@/features/topics/topic-draft";
+import { TagInput } from "@/features/topics/components/TagInput";
+import { collectTags } from "@/features/topics/tags";
+import { folderTree, getFoldersSnapshot, getServerFoldersSnapshot, parseFolders, subscribeFolders } from "@/features/folders/folder-store";
+import { getServerStudiesSnapshot, getStudiesSnapshot, parseStudies, subscribeStudies } from "@/features/review/study-store";
 
 type Errors = Partial<Record<"title" | "mode" | "material" | "save", string>>;
 
@@ -80,23 +84,38 @@ export function TopicStartForm() {
   // /topics/new?mode=material | general — '내 학습 주제'의 시작 버튼이 자료 유무를 미리 골라 보낸다.
   const modeParam = useSearchParams().get("mode");
   const presetMode: TopicMode | undefined = modeParam === "material" || modeParam === "general" ? modeParam : undefined;
+  // /topics/new?folder=<id> — 폴더 화면의 "이 폴더에 새 학습"이 폴더를 미리 골라 보낸다.
+  const presetFolder = useSearchParams().get("folder");
   const raw = useSyncExternalStore(subscribeTopicDraft, getTopicDraftSnapshot, getServerTopicDraftSnapshot);
   const initial = useMemo(() => parseTopicDraft(raw), [raw]);
-  return <StartForm key={`${presetMode ?? ""}:${raw ?? "empty"}`} initial={initial} presetMode={presetMode} />;
+  return (
+    <StartForm key={`${presetMode ?? ""}:${presetFolder ?? ""}:${raw ?? "empty"}`} initial={initial} presetMode={presetMode} presetFolder={presetFolder} />
+  );
 }
 
 /** presetMode 는 '내 학습 주제'의 시작 버튼에서 넘어온 선택이다. 있으면 이전 초안의 선택보다 앞선다. */
-function StartForm({ initial, presetMode }: { initial: TopicDraft | null; presetMode?: TopicMode }) {
+function StartForm({ initial, presetMode, presetFolder }: { initial: TopicDraft | null; presetMode?: TopicMode; presetFolder: string | null }) {
   const router = useRouter();
   const uid = useId();
   const ids = {
     title: `${uid}-title`,
+    tags: `${uid}-tags`,
+    folder: `${uid}-folder`,
     purpose: `${uid}-purpose`,
     scope: `${uid}-scope`,
     material: `${uid}-material`,
   };
 
   const [title, setTitle] = useState(initial?.title ?? "");
+  const [tags, setTags] = useState<string[]>(initial?.tags ?? []);
+  // 이미 쓴 태그를 후보로 보여줘서 같은 이름을 다시 만들지 않게 한다.
+  const studiesRaw = useSyncExternalStore(subscribeStudies, getStudiesSnapshot, getServerStudiesSnapshot);
+  const tagSuggestions = useMemo(() => collectTags(parseStudies(studiesRaw)).map((t) => t.tag), [studiesRaw]);
+  const foldersRaw = useSyncExternalStore(subscribeFolders, getFoldersSnapshot, getServerFoldersSnapshot);
+  const folders = useMemo(() => parseFolders(foldersRaw), [foldersRaw]);
+  const [folderId, setFolderId] = useState<string>(presetFolder ?? initial?.folderId ?? "");
+  // 지워진 폴더를 가리키고 있으면 미분류로 본다.
+  const validFolderId = folders.some((f) => f.id === folderId) ? folderId : "";
   const [purpose, setPurpose] = useState(initial?.purpose ?? "");
   const [scope, setScope] = useState(initial?.scope ?? "");
   const [mode, setMode] = useState<TopicMode | null>(presetMode ?? initial?.mode ?? null);
@@ -121,6 +140,8 @@ function StartForm({ initial, presetMode }: { initial: TopicDraft | null; preset
       purpose: mode === "general" ? purpose.trim() : "",
       scope: mode === "general" ? scope.trim() : "",
       mode: mode as TopicMode,
+      tags,
+      folderId: validFolderId || null,
       materialText: mode === "material" ? materialText.trim() : "",
       savedAt: Date.now(),
     });
@@ -146,6 +167,29 @@ function StartForm({ initial, presetMode }: { initial: TopicDraft | null; preset
           className={inputClass}
         />
       </Field>
+
+      <Field id={ids.tags} label="태그" hint="과목·시험·단원처럼 나중에 모아 볼 이름을 붙여요. Enter 또는 쉼표로 여러 개를 추가할 수 있어요.">
+        <TagInput id={ids.tags} tags={tags} onChange={setTags} suggestions={tagSuggestions} />
+      </Field>
+
+      {folders.length > 0 && (
+        <Field id={ids.folder} label="폴더" hint="고르지 않으면 미분류에 들어가요. 나중에 옮길 수 있어요.">
+          <select id={ids.folder} value={validFolderId} onChange={(e) => setFolderId(e.target.value)} className={inputClass}>
+            <option value="">미분류</option>
+            {folderTree(folders).flatMap((root) => [
+              <option key={root.id} value={root.id}>
+                {root.name}
+              </option>,
+              ...root.children.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {"  └ "}
+                  {c.name}
+                </option>
+              )),
+            ])}
+          </select>
+        </Field>
+      )}
 
       <fieldset className="flex flex-col gap-2" aria-describedby={errors.mode ? `${uid}-mode-error` : undefined}>
         <legend className="mb-1.5 text-[13px] font-semibold leading-5 text-ink">

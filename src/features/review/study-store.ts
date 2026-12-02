@@ -1,6 +1,7 @@
 import type { AnswerDoc, SceneSnapshot } from "@/features/attempts/attempt-draft";
 import type { QuestionDraft } from "@/features/questions/question-draft";
 import type { TopicDraft, TopicMode } from "@/features/topics/topic-draft";
+import { parseTags } from "@/features/topics/tags";
 
 /**
  * 완료한 학습(주제 + 질문 + 시도 기록 + 복습 일정) 저장소.
@@ -54,6 +55,12 @@ export type Study = {
   purpose: string;
   scope: string;
   mode: TopicMode;
+  /** 사용자가 붙인 태그(여러 개) */
+  tags: string[];
+  /** 들어 있는 폴더. 없으면 미분류 */
+  folderId: string | null;
+  /** 즐겨찾기 */
+  favorite: boolean;
   materialText: string;
   question: StudyQuestion;
   attempts: StudyAttempt[];
@@ -181,6 +188,9 @@ function parseStudy(v: unknown): Study | null {
     purpose: str(d.purpose),
     scope: str(d.scope),
     mode: d.mode,
+    tags: parseTags(d.tags),
+    folderId: typeof d.folderId === "string" ? d.folderId : null,
+    favorite: d.favorite === true,
     materialText: str(d.materialText),
     question: {
       text: str(q.text),
@@ -255,6 +265,9 @@ export function createStudy(topic: TopicDraft, question: QuestionDraft, first: A
     purpose: topic.purpose,
     scope: topic.scope,
     mode: topic.mode,
+    tags: topic.tags,
+    folderId: topic.folderId,
+    favorite: false,
     materialText: topic.materialText,
     question: {
       text: question.text,
@@ -299,6 +312,28 @@ export function rescheduleReview(id: string, days: number, now = Date.now()): bo
     schedule: { step: s.schedule?.step ?? INTERVAL_DAYS.length - 1, dueAt: dueAtAfter(now, days), status: "active" },
     updatedAt: now,
   }));
+}
+
+/** 주제의 태그를 통째로 바꾼다. */
+export function updateStudyTags(id: string, tags: string[], now = Date.now()): boolean {
+  return update(id, (s) => ({ ...s, tags: parseTags(tags), updatedAt: now }));
+}
+
+/** 학습을 폴더로 옮긴다(null 이면 미분류). */
+export function moveStudy(id: string, folderId: string | null, now = Date.now()): boolean {
+  return update(id, (s) => ({ ...s, folderId, updatedAt: now }));
+}
+
+export function toggleFavorite(id: string, now = Date.now()): boolean {
+  return update(id, (s) => ({ ...s, favorite: !s.favorite, updatedAt: now }));
+}
+
+/** 폴더가 지워질 때, 그 안의 학습을 미분류로 돌린다. */
+export function unassignFolders(folderIds: string[]): boolean {
+  const set = new Set(folderIds);
+  const list = parseStudies(getStudiesSnapshot());
+  if (!list.some((s) => s.folderId && set.has(s.folderId))) return true;
+  return write(list.map((s) => (s.folderId && set.has(s.folderId) ? { ...s, folderId: null } : s)));
 }
 
 export function deleteStudy(id: string): boolean {

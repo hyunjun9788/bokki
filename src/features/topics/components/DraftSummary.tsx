@@ -38,6 +38,18 @@ export function DraftSummary() {
         </span>
       </div>
       <dl className="grid gap-2 text-[13px] leading-5">
+        {draft.tags.length > 0 && (
+          <div className="flex gap-2">
+            <dt className="w-16 shrink-0 text-muted">태그</dt>
+            <dd className="flex flex-wrap gap-1">
+              {draft.tags.map((t) => (
+                <span key={t} className="rounded-full bg-brand-50 px-2 py-0.5 text-[12px] font-medium leading-4 text-brand-900">
+                  {t}
+                </span>
+              ))}
+            </dd>
+          </div>
+        )}
         {draft.purpose && (
           <div className="flex gap-2">
             <dt className="w-16 shrink-0 text-muted">학습 목적</dt>
