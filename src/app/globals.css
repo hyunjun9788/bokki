@@ -38,6 +38,31 @@ body {
 html {
   scroll-behavior: smooth;
 }
+
+/* 히어로 캐릭터: 화면 왼쪽 밖에서 고개를 내밀었다가 살짝 되돌아오는 "빼꼼" 등장 */
+@keyframes peek-in {
+  0% {
+    transform: translateX(-105%) rotate(-8deg);
+  }
+  55% {
+    transform: translateX(8px) rotate(3deg);
+  }
+  75% {
+    transform: translateX(-3px) rotate(-1deg);
+  }
+  100% {
+    transform: translateX(0) rotate(0);
+  }
+}
+.animate-peek {
+  transform-origin: left center;
+  animation: peek-in 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.5s both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-peek {
+    animation: none;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

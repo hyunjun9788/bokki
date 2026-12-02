@@ -100,7 +100,7 @@ export function Hero() {
         height={255}
         aria-hidden
         priority
-        className="pointer-events-none absolute left-0 top-20 hidden mix-blend-multiply lg:block"
+        className="animate-peek pointer-events-none absolute left-0 top-20 hidden mix-blend-multiply lg:block"
       />
       <div className="flex w-full max-w-[896px] flex-col items-center gap-4 px-6">
         <span className="rounded-full bg-brand-50 px-2 py-1 text-[11px] font-medium leading-4 text-brand">
