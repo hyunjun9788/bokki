@@ -66,7 +66,7 @@ function NewStudyEditor({ topic, question }: { topic: TopicDraft; question: Ques
         clearAttemptDraft();
         clearQuestionDraft();
         clearTopicDraft();
-        router.push("/home#my-studies");
+        router.push("/topics");
         return true;
       }}
     />

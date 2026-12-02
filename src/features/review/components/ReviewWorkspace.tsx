@@ -66,7 +66,7 @@ function ReviewEditor({ study }: { study: Study }) {
       save={(p: AttemptPayload) => saveStudyDraft(study.id, p)}
       complete={(p: AttemptPayload) => {
         if (!completeReview(study.id, p)) return false;
-        router.push("/home#today-review");
+        router.push("/home");
         return true;
       }}
     />
