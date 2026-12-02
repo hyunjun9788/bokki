@@ -48,7 +48,9 @@ export function PeekVideo() {
   return (
     <div
       aria-hidden
-      className="pointer-events-none absolute left-0 top-14 hidden h-[331px] w-[183px] overflow-hidden mix-blend-multiply lg:block"
+      className={`pointer-events-none absolute left-0 top-14 hidden h-[331px] w-[183px] overflow-hidden mix-blend-multiply lg:block ${
+        shown ? "animate-peek-slide" : "-translate-x-full"
+      }`}
     >
       <video
         ref={ref}

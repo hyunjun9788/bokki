@@ -43,3 +43,22 @@ html {
     scroll-behavior: auto;
   }
 }
+
+/* 히어로 캐릭터 영상은 약 1초 뒤 캐릭터가 이미 일부 나온 상태로 시작(컷)하므로,
+   그 구간 동안 화면 밖에 두었다가 슬라이드로 들어오게 해 갑자기 튀어나오는 느낌을 가린다. */
+@keyframes peek-slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+.animate-peek-slide {
+  animation: peek-slide 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.85s both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-peek-slide {
+    animation: none;
+  }
+}
