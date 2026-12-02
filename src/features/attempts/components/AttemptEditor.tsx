@@ -6,6 +6,7 @@ import type { JSONContent } from "@tiptap/core";
 import type { AnswerDoc, SceneSnapshot } from "@/features/attempts/attempt-draft";
 import type { StudyQuestion, AttemptPayload } from "@/features/review/study-store";
 import type { TopicMode } from "@/features/topics/topic-draft";
+import { FlowSteps } from "@/shared/ui/FlowSteps";
 import ExcalidrawCanvas from "./ExcalidrawCanvas";
 import { RichTextEditor, docFromPlainText } from "./RichTextEditor";
 
@@ -31,6 +32,8 @@ export type AttemptEditorProps = {
   previousAnswer?: { text: string; hadDrawing: boolean } | null;
   backHref: string;
   backLabel: string;
+  /** 제목 위 진행 표시에서 강조할 단계(0부터). 작성 2, 다시 복습 4. */
+  step: 2 | 4;
   /** 제목 옆에 붙는 표시(예: "3일 간격 복습") */
   tag?: string;
   completeLabel: string;
@@ -50,6 +53,7 @@ export default function AttemptEditor({
   previousAnswer = null,
   backHref,
   backLabel,
+  step,
   tag,
   completeLabel,
   completeHint,
@@ -182,6 +186,7 @@ export default function AttemptEditor({
 
   return (
     <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-4 px-4 py-4 md:px-6 md:py-6">
+      <FlowSteps current={step} />
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
           <Link href={backHref} className="shrink-0 text-[13px] font-semibold leading-5 text-brand hover:underline">
@@ -309,13 +314,6 @@ export default function AttemptEditor({
               </p>
             )}
             <p className="text-[12px] leading-[18px] text-muted">{completeHint}</p>
-            <button
-              type="button"
-              disabled
-              className="mt-1 w-full rounded-lg bg-brand-50 py-2 text-[13px] font-semibold leading-5 text-brand-900 opacity-60"
-            >
-              AI 확인받기 · 준비 중
-            </button>
           </div>
 
           {isMaterial ? (

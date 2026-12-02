@@ -46,7 +46,7 @@ function ReviewEditor({ study }: { study: Study }) {
   const hint = !active
     ? "복습 일정이 끝난 주제예요. 이번 시도는 기록으로 남겨요."
     : schedule.step < lastStep
-      ? `완료하면 다음 복습이 ${INTERVAL_DAYS[schedule.step + 1]}일 뒤로 예약돼요. 간격은 홈에서 바꾸거나 건너뛸 수 있어요.`
+      ? `완료하면 AI 확인 화면으로 이동해요. 다음 복습이 ${INTERVAL_DAYS[schedule.step + 1]}일 뒤로 예약돼요. 간격은 홈에서 바꾸거나 건너뛸 수 있어요.`
       : "마지막 간격이에요. 완료하면 복습 일정이 끝나요. 필요하면 홈에서 다시 예약할 수 있어요.";
 
   const format = attemptFormat(last);
@@ -60,13 +60,14 @@ function ReviewEditor({ study }: { study: Study }) {
       previousAnswer={last ? { text: last.answerText, hadDrawing: format === "drawing" || format === "both" } : null}
       backHref="/home"
       backLabel="← 홈으로"
+      step={4}
       tag={tag}
       completeLabel="복습 완료"
       completeHint={hint}
       save={(p: AttemptPayload) => saveStudyDraft(study.id, p)}
       complete={(p: AttemptPayload) => {
         if (!completeReview(study.id, p)) return false;
-        router.push("/home");
+        router.push(`/feedback?study=${study.id}`);
         return true;
       }}
     />

@@ -14,6 +14,7 @@ import {
   subscribeStudies,
   subscribeToday,
 } from "@/features/review/study-store";
+import { getReviewItemsSnapshot, getServerEvaluationSnapshot, parseReviewItems, subscribeEvaluations } from "@/features/evaluation/evaluation-store";
 import { AppIcon } from "@/shared/ui/icons";
 import { isTabPage, NAV_ITEMS, useActiveTab } from "./useActiveTab";
 
@@ -31,6 +32,14 @@ export function AppTopNav() {
   const dueCount = useMemo(
     () => (today === 0 ? 0 : parseStudies(raw).filter((s) => isDue(s, today)).length),
     [raw, today],
+  );
+
+  const itemsRaw = useSyncExternalStore(subscribeEvaluations, getReviewItemsSnapshot, getServerEvaluationSnapshot);
+  // 처리하지 않은 AI 제안 수. 이 기기의 학습에 속한 항목만 센다.
+  const studyIds = useMemo(() => new Set(parseStudies(raw).map((s) => s.id)), [raw]);
+  const pendingCount = useMemo(
+    () => parseReviewItems(itemsRaw).filter((i) => i.status === "pending" && studyIds.has(i.studyId)).length,
+    [itemsRaw, studyIds],
   );
 
   return (
@@ -61,6 +70,7 @@ export function AppTopNav() {
                 }`}
               >
                 {t.label}
+                {t.key === "review" && pendingCount > 0 && <span className="tabular-nums"> ({pendingCount})</span>}
               </Link>
             );
           })}

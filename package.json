@@ -8,9 +8,12 @@
     "prebuild": "node scripts/copy-excalidraw-assets.mjs",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "eval:test": "node --experimental-transform-types --disable-warning=ExperimentalWarning --test scripts/eval/units.test.ts --disable-warning=MODULE_TYPELESS_PACKAGE_JSON",
+    "eval:compare": "node --env-file=.env.local --experimental-transform-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/eval/compare.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.16.0",
     "@excalidraw/excalidraw": "^0.18.1",
     "@tiptap/extensions": "^3.35.1",
     "@tiptap/pm": "^3.35.1",

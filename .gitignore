@@ -46,3 +46,6 @@ next-env.d.ts
 
 # Excalidraw 글꼴(빌드 전 scripts/copy-excalidraw-assets.mjs 가 복사)
 /public/excalidraw-assets/
+
+# AI 평가 사용량 기록(로컬 개발용)
+/.data/

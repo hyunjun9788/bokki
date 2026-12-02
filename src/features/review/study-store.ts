@@ -2,6 +2,7 @@ import type { AnswerDoc, SceneSnapshot } from "@/features/attempts/attempt-draft
 import type { QuestionDraft } from "@/features/questions/question-draft";
 import type { TopicDraft, TopicMode } from "@/features/topics/topic-draft";
 import { parseTags } from "@/features/topics/tags";
+import { removeEvaluationsFor } from "@/features/evaluation/evaluation-store";
 
 /**
  * 완료한 학습(주제 + 질문 + 시도 기록 + 복습 일정) 저장소.
@@ -337,7 +338,9 @@ export function unassignFolders(folderIds: string[]): boolean {
 }
 
 export function deleteStudy(id: string): boolean {
-  return write(parseStudies(getStudiesSnapshot()).filter((s) => s.id !== id));
+  if (!write(parseStudies(getStudiesSnapshot()).filter((s) => s.id !== id))) return false;
+  // 이 학습의 평가·검토 항목도 함께 지운다.
+  return removeEvaluationsFor(id);
 }
 
 /* ---------- 표시용 ---------- */

@@ -82,19 +82,20 @@ export function TagInput({
           onChange={onInput}
           onKeyDown={onKeyDown}
           onBlur={() => text.trim() && commit(text)}
-          placeholder={full ? "" : tags.length === 0 ? "태그를 입력하고 Enter" : "태그 추가"}
+          placeholder={full ? "" : tags.length === 0 ? "태그를 입력해 주세요" : "태그 추가"}
           aria-describedby={describedBy}
           className="min-w-[8rem] flex-1 bg-transparent py-1 text-[14px] leading-5 text-ink placeholder:text-placeholder focus:outline-none disabled:cursor-not-allowed"
         />
       </div>
 
-      <p role="status" className="text-[12px] leading-[18px] text-muted">
-        {full ? `태그는 최대 ${TAG_MAX_COUNT}개까지 붙일 수 있어요.` : `${tags.length}/${TAG_MAX_COUNT} · 한 태그는 ${TAG_MAX_CHARS}자까지예요.`}
+      {/* 글자 수·개수 안내는 입력 중이거나 가득 찼을 때만 보여 준다. */}
+      <p role="status" className="min-h-0 text-[12px] leading-[18px] text-muted empty:hidden">
+        {full ? `태그는 최대 ${TAG_MAX_COUNT}개까지 붙일 수 있어요.` : text ? `${tags.length}/${TAG_MAX_COUNT} · 한 태그는 ${TAG_MAX_CHARS}자까지예요.` : ""}
       </p>
 
       {remaining.length > 0 && !full && (
-        <div className="flex flex-wrap items-center gap-1.5" aria-label="이미 쓴 태그">
-          <span className="text-[12px] leading-4 text-muted">이미 쓴 태그</span>
+        <div className="flex flex-wrap items-center gap-1.5" aria-label="최근 사용한 태그">
+          <span className="text-[12px] leading-4 text-muted">최근 사용한 태그</span>
           {remaining.map((s) => (
             <button
               key={s}
