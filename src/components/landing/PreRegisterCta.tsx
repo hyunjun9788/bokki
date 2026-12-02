@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useState } from "react";
 
 type Status = { kind: "idle" } | { kind: "error"; message: string } | { kind: "pending" };
@@ -59,6 +60,14 @@ export function PreRegisterCta() {
   return (
     <section id="start" className="bg-surface px-4 py-12">
       <div className="mx-auto flex w-full max-w-[576px] flex-col items-center gap-4">
+        <Image
+          src="/landing/cta-character.png"
+          alt=""
+          width={94}
+          height={86}
+          aria-hidden
+          className="drop-shadow-md"
+        />
         <h2 className="text-center text-[24px] font-semibold leading-8 tracking-[-0.25px] text-ink md:text-[28px] md:leading-9">
           오늘 공부한 내용,
           <br className="md:hidden" /> 백지에 한 번 꺼내 보세요.
