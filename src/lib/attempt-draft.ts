@@ -5,6 +5,9 @@
  * - 주제 초안·질문 초안의 저장 시각에 묶는다. 주제나 질문이 바뀌면 이전 작성물이 섞이지 않게 새로 시작한다.
  * - 작성 원문·그림은 이벤트 로그로 보내지 않는다(CLAUDE.md).
  */
+/** 에디터(Tiptap) 문서 JSON. 서식 정보를 포함한다. */
+export type AnswerDoc = Record<string, unknown>;
+
 export type SceneSnapshot = {
   /** Excalidraw 요소(삭제되지 않은 것만) */
   elements: unknown[];
@@ -15,7 +18,10 @@ export type SceneSnapshot = {
 export type AttemptDraft = {
   topicSavedAt: number;
   questionSavedAt: number;
+  /** 서식을 뺀 순수 글자. AI 평가에는 이것만 보낸다. */
   answerText: string;
+  /** 서식이 있는 문서. 없으면(이전 형식) answerText 로 복원한다. */
+  answerDoc: AnswerDoc | null;
   scene: SceneSnapshot | null;
   /** 복습 중 자료를 열람했는지(기획서 3장: 열람 여부를 시도 기록에 표시) */
   materialOpened: boolean;
@@ -50,6 +56,10 @@ export function loadAttemptDraft(topicSavedAt: number, questionSavedAt: number):
       topicSavedAt,
       questionSavedAt,
       answerText: typeof d.answerText === "string" ? d.answerText : "",
+      answerDoc:
+        typeof d.answerDoc === "object" && d.answerDoc !== null && !Array.isArray(d.answerDoc)
+          ? (d.answerDoc as AnswerDoc)
+          : null,
       scene:
         scene && Array.isArray(scene.elements)
           ? { elements: scene.elements, files: (scene.files as Record<string, unknown>) ?? {} }

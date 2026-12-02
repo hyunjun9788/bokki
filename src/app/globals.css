@@ -64,3 +64,41 @@ html {
     animation: none;
   }
 }
+
+/* Tiptap 글 입력 영역 (Tailwind 타이포그래피 플러그인 없이 필요한 서식만 정의) */
+.bokki-prose > * + * {
+  margin-top: 0.5rem;
+}
+.bokki-prose h2 {
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+  font-weight: 700;
+  margin-top: 1rem;
+}
+.bokki-prose h3 {
+  font-size: 1.0625rem;
+  line-height: 1.5rem;
+  font-weight: 700;
+  margin-top: 0.75rem;
+}
+.bokki-prose ul {
+  list-style: disc;
+  padding-left: 1.5rem;
+}
+.bokki-prose ol {
+  list-style: decimal;
+  padding-left: 1.5rem;
+}
+.bokki-prose li > p {
+  margin: 0;
+}
+.bokki-prose strong {
+  font-weight: 700;
+}
+.bokki-prose p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+  color: var(--color-placeholder);
+}
