@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { Asset, Icon } from "./ui";
 
 /* Figma 1:60 — 금리 인상의 파급 경로 다이어그램 (기준 폭 420px). 벡터는 내보낸 SVG 그대로 사용. */
@@ -89,7 +90,18 @@ function FeedbackPanel() {
 
 export function Hero() {
   return (
-    <section id="hero-demo" className="flex flex-col items-center gap-8 bg-white pt-8 md:pt-12">
+    <section id="hero-demo" className="relative flex flex-col items-center gap-8 bg-white pt-8 md:pt-12">
+      {/* 화면 왼쪽 끝에서 고개를 내미는 캐릭터. 이미지 배경이 흰색이라 multiply로 섞는다.
+          본문과 겹치지 않도록 lg 이상에서만 노출. */}
+      <Image
+        src="/landing/character-peek.jpg"
+        alt=""
+        width={141}
+        height={255}
+        aria-hidden
+        priority
+        className="pointer-events-none absolute left-0 top-20 hidden mix-blend-multiply lg:block"
+      />
       <div className="flex w-full max-w-[896px] flex-col items-center gap-4 px-6">
         <span className="rounded-full bg-brand-50 px-2 py-1 text-[11px] font-medium leading-4 text-brand">
           쓰고, 그리고, 다시 기억하기
@@ -115,7 +127,7 @@ export function Hero() {
       </div>
 
       {/* 태블릿 목업 + 하단 보라 밴드 */}
-      <div className="relative w-full px-4 pt-2 md:px-12 lg:px-[216px]">
+      <div className="relative w-full px-4 pt-2 md:px-12 xl:px-[216px]">
         <div className="absolute inset-x-0 bottom-0 h-24 bg-brand md:h-32" aria-hidden />
         <div className="relative mx-auto w-full max-w-[848px] rounded-t-2xl border-x-4 border-t-4 border-device-edge bg-device px-3 pt-3 shadow-xl">
           <div className="overflow-hidden rounded-t-xl border border-line bg-white">
