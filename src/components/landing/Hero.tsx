@@ -105,7 +105,7 @@ export function Hero() {
         </h1>
         <p className="max-w-[620px] text-center text-[14px] leading-6 text-muted md:text-base">
           공부한 내용을 자료 없이 백지에 글이나 그림으로 꺼내 보세요.
-          <br className="hidden md:block" /> AI가 빠진 단계와 틀린 연결을 근거와 함께 짚어 드려요.
+          <br className="hidden md:block" /> AI가 빠진 단계와 확인이 필요한 연결을 근거와 함께 짚어 드려요.
         </p>
         <div className="pt-1">
           <a

@@ -19,7 +19,7 @@ export function SpacedRecall() {
           잊기 전에 다시, 백지 복습
         </h2>
         <p className="max-w-[448px] text-center text-[14px] leading-5 text-brand-50">
-          1일·3일·7일 간격으로 복습 목록에 올려 드려요. 이전 답을 가린 채 다시 설명하며 진짜 기억을 확인하세요.
+          1일·3일·7일 간격으로 복습 목록에 올려 드려요(바꾸거나 건너뛸 수 있어요).<br className="hidden md:block" /> 이전 답을 가린 채 기억나는 만큼 직접 꺼내 보세요.
         </p>
         <div className="pt-1">
           <a

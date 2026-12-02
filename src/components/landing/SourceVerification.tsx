@@ -70,7 +70,7 @@ export function SourceVerification() {
                 <Icon name="source-ai" />
               </span>
               <span className="text-[14px] font-semibold leading-5 tracking-[0.1px] text-ink">
-                근거: AI 일반 지식 — 단정 없이 확인 항목 제안
+                근거: AI 일반 지식 — 교재 기준 평가 아님, 확인 항목만 제안
               </span>
             </li>
           </ul>
@@ -93,8 +93,8 @@ export function SourceVerification() {
           </span>
           <p className="text-[12px] leading-[18px] tracking-[0.1px] text-muted">
             <strong className="font-bold text-ink">AI 한계 안내:</strong> 글씨나 화살표가 불명확하면 판단을 보류하며, AI가
-            읽은 그림 해석을 먼저 확인해 수정·이의 제기할 수 있어요. 중요한 시험 답안의 최종 판단은 반드시 교재로 직접
-            확인해 주세요.
+            읽은 그림 해석을 먼저 확인해 수정·이의 제기할 수 있어요. AI 평가는 공식 시험 채점이 아니며, 중요한 시험 답안의 최종
+            판단은 반드시 교재로 직접 확인해 주세요.
           </p>
         </aside>
       </Container>
