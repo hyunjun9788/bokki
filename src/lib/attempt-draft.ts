@@ -72,3 +72,11 @@ export function loadAttemptDraft(topicSavedAt: number, questionSavedAt: number):
     return null;
   }
 }
+
+export function clearAttemptDraft(): void {
+  try {
+    window.localStorage.removeItem(KEY);
+  } catch {
+    // 지우지 못해도 다음 작성은 주제·질문 저장 시각이 달라 섞이지 않는다.
+  }
+}

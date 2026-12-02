@@ -66,3 +66,12 @@ export function parseQuestionDraft(raw: string | null): QuestionDraft | null {
     return null;
   }
 }
+
+export function clearQuestionDraft(): void {
+  try {
+    window.localStorage.removeItem(KEY);
+  } catch {
+    return;
+  }
+  listeners.forEach((l) => l());
+}
