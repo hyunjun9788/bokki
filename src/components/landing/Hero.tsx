@@ -96,7 +96,7 @@ export function Hero() {
           본문과 겹치지 않도록 lg 이상에서만 노출. */}
       <div
         aria-hidden
-        className="pointer-events-none absolute left-0 top-20 hidden h-[255px] w-[141px] overflow-hidden mix-blend-multiply lg:block"
+        className="pointer-events-none absolute left-0 top-14 hidden h-[331px] w-[183px] overflow-hidden mix-blend-multiply lg:block"
       >
         <video
           src="/landing/character-peek.mp4"
@@ -106,7 +106,7 @@ export function Hero() {
           playsInline
           preload="auto"
           tabIndex={-1}
-          className="h-[255px] w-[453px] max-w-none brightness-[1.06]"
+          className="h-[331px] w-[588px] max-w-none brightness-[1.06]"
         />
       </div>
       <div className="flex w-full max-w-[896px] flex-col items-center gap-4 px-6">
