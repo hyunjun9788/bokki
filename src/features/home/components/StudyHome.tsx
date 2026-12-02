@@ -138,8 +138,10 @@ export function StudyHome() {
           <div className="flex flex-col gap-1">
             <p className="text-[11px] font-medium leading-4 text-brand">1·3·7일 간격 복습 (초기 제안)</p>
             <h1 className="text-[26px] font-semibold leading-9 text-ink md:text-[28px]">{heading}</h1>
-            <p className="max-w-[560px] text-[14px] leading-5 text-muted">
-              이전 답을 가린 상태에서 글이나 그림으로 다시 설명해 보세요. 복습 간격은 언제든 바꾸거나 건너뛸 수 있어요.
+            <p className="mt-2 max-w-[560px] text-[14px] leading-5 text-muted">
+              이전 답을 가린 상태에서 글이나 그림으로 다시 설명해 보세요.
+              <br />
+              복습 간격은 언제든 바꾸거나 건너뛸 수 있어요.
             </p>
           </div>
         </div>
