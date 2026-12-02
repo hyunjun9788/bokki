@@ -5,8 +5,7 @@ import { useMemo, useState, useSyncExternalStore, type MouseEvent } from "react"
 import {
   folderIdsWithin,
   folderPath,
-  folderTree,
-  getFoldersSnapshot,
+    getFoldersSnapshot,
   getServerFoldersSnapshot,
   parseFolders,
   subscribeFolders,
@@ -34,6 +33,7 @@ import {
   type Study,
 } from "@/features/review/study-store";
 import { FolderSidebar, type TopicView } from "@/features/topics/components/FolderSidebar";
+import { FolderPicker } from "@/features/topics/components/FolderPicker";
 import { TagInput } from "@/features/topics/components/TagInput";
 import { collectTags, hasTag } from "@/features/topics/tags";
 import { AppIcon } from "@/shared/ui/icons";
@@ -114,7 +114,7 @@ function TopicCard({
             </svg>
           </button>
 
-          <details className="relative z-10">
+          <details className="relative z-10 open:z-30">
             <summary
               aria-label={`${study.title} 메뉴`}
               className={`flex size-7 shrink-0 cursor-pointer list-none items-center justify-center rounded-lg text-muted hover:bg-surface-2 ${focusRing}`}
@@ -122,27 +122,10 @@ function TopicCard({
               <AppIcon name="dots" size={16} />
             </summary>
             <div className="absolute right-0 z-20 mt-1 flex w-56 flex-col gap-1 rounded-xl border border-line bg-white p-2 shadow-md">
-              <label className="flex flex-col gap-1 px-1 pb-1 text-[11px] font-medium leading-4 text-muted">
-                폴더 이동
-                <select
-                  value={validFolder ?? ""}
-                  onChange={(e) => onResult(moveStudy(study.id, e.target.value || null))}
-                  className="rounded-lg border border-line bg-white px-2 py-1.5 text-[13px] leading-5 text-ink focus:border-brand focus:outline-none"
-                >
-                  <option value="">미분류</option>
-                  {folderTree(folders).flatMap((root) => [
-                    <option key={root.id} value={root.id}>
-                      {root.name}
-                    </option>,
-                    ...root.children.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {"  └ "}
-                        {c.name}
-                      </option>
-                    )),
-                  ])}
-                </select>
-              </label>
+              <div className="flex flex-col gap-1 px-1 pb-1 text-[11px] font-medium leading-4 text-muted">
+                <span id={`move-${study.id}-label`}>폴더 이동</span>
+                <FolderPicker id={`move-${study.id}`} folders={folders} value={validFolder ?? ""} onChange={(id) => onResult(moveStudy(study.id, id || null))} />
+              </div>
               <button
                 type="button"
                 className={menuBtn}

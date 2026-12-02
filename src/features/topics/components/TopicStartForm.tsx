@@ -13,9 +13,10 @@ import {
   type TopicDraft,
   type TopicMode,
 } from "@/features/topics/topic-draft";
+import { FolderPicker } from "@/features/topics/components/FolderPicker";
 import { TagInput } from "@/features/topics/components/TagInput";
 import { collectTags } from "@/features/topics/tags";
-import { folderTree, getFoldersSnapshot, getServerFoldersSnapshot, parseFolders, subscribeFolders } from "@/features/folders/folder-store";
+import { getFoldersSnapshot, getServerFoldersSnapshot, parseFolders, subscribeFolders } from "@/features/folders/folder-store";
 import { getServerStudiesSnapshot, getStudiesSnapshot, parseStudies, subscribeStudies } from "@/features/review/study-store";
 
 type Errors = Partial<Record<"title" | "mode" | "material" | "save", string>>;
@@ -174,20 +175,7 @@ function StartForm({ initial, presetMode, presetFolder }: { initial: TopicDraft 
 
       {folders.length > 0 && (
         <Field id={ids.folder} label="폴더" hint="고르지 않으면 미분류에 들어가요. 나중에 옮길 수 있어요.">
-          <select id={ids.folder} value={validFolderId} onChange={(e) => setFolderId(e.target.value)} className={inputClass}>
-            <option value="">미분류</option>
-            {folderTree(folders).flatMap((root) => [
-              <option key={root.id} value={root.id}>
-                {root.name}
-              </option>,
-              ...root.children.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {"  └ "}
-                  {c.name}
-                </option>
-              )),
-            ])}
-          </select>
+          <FolderPicker id={ids.folder} folders={folders} value={validFolderId} onChange={setFolderId} />
         </Field>
       )}
 
