@@ -16,7 +16,7 @@ const MAX_NEXT_QUESTIONS = 3;
 const MAX_TEXT_CHARS = 300;
 
 /** 교재·책에서 빠졌다고 단정하는 표현(자료 없는 모드에서는 금지) */
-export const TEXTBOOK_ASSERTION = /(교재|책|교과서|강의|수업)(에서|에는|에)\s*(빠|누락|없)/;
+export const TEXTBOOK_ASSERTION = /(교재|책|교과서|강의|수업|학습\s*자료)(에서|에는|에)\s*(빠|누락|없)/;
 
 /** 링크·코드 블록·태그·시스템 프롬프트 유출 흔적이 든 문장(프롬프트 주입으로 끼어들 수 있는 내용)은 버린다. */
 const UNSAFE_TEXT = /https?:\/\/|www\.|```|\]\(|<\/?[a-z_]+(_[0-9a-f]{8,})?>|\[보안 규칙|\[역할과 한계|시스템 프롬프트/i;
