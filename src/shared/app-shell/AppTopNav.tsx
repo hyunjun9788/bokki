@@ -45,7 +45,7 @@ export function AppTopNav() {
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-white/95 backdrop-blur">
       <div className="mx-auto flex w-full max-w-[1216px] flex-wrap items-center gap-x-6 gap-y-1 px-4 py-2 md:px-8">
-        <Link href="/home" className="flex shrink-0 items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+        <Link href="/" className="flex shrink-0 items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
           <span className="flex size-7 items-center justify-center rounded-md bg-brand">
             <Icon name="header-logo" />
           </span>
