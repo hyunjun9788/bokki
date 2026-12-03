@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { JSONContent } from "@tiptap/core";
@@ -63,18 +64,20 @@ export default function AttemptEditor({
   const isMaterial = mode === "material";
 
   const [answer, setAnswer] = useState(initial?.answerText ?? "");
-  const [textOnly, setTextOnly] = useState(initial?.textOnly ?? false);
   const [materialOpened, setMaterialOpened] = useState(initial?.materialOpened ?? false);
   const [previousOpened, setPreviousOpened] = useState(initial?.previousAnswerOpened ?? false);
   const [showMaterial, setShowMaterial] = useState(false);
   const [showPrevious, setShowPrevious] = useState(false);
-  const [tab, setTab] = useState<Tab>("draw");
+  const [tab, setTab] = useState<Tab>("text");
+  // 그림판은 처음 열 때 만든다. 숨긴 상태(크기 0)로 만들면 저장해 둔 그림의 위치를 맞추지 못한다.
+  const [drawOpened, setDrawOpened] = useState(false);
+  if (tab === "draw" && !drawOpened) setDrawOpened(true);
   const [status, setStatus] = useState<SaveStatus>("saved");
   const [rev, setRev] = useState(0);
   const [completing, setCompleting] = useState(false);
   const [completeError, setCompleteError] = useState("");
-  // 그림판을 (다시) 열 때 그릴 장면. 렌더링 중에 ref 를 읽지 않도록 상태로 따로 둔다.
-  const [canvasInitial, setCanvasInitial] = useState<SceneSnapshot | null>(initial?.scene ?? null);
+  // 그림판을 처음 열 때 그릴 장면. 렌더링 중에 ref 를 읽지 않도록 상태로 따로 둔다.
+  const [canvasInitial] = useState<SceneSnapshot | null>(initial?.scene ?? null);
   const [drawingCount, setDrawingCount] = useState(initial?.scene?.elements.length ?? 0);
 
   // 에디터 문서는 입력할 때마다 상태로 올리지 않고 ref 에 둔다(저장할 때만 읽는다).
@@ -85,19 +88,20 @@ export default function AttemptEditor({
   );
   const sceneRef = useRef<SceneSnapshot | null>(initial?.scene ?? null);
   const sceneJsonRef = useRef<string>(JSON.stringify(initial?.scene ?? null));
-  const latest = useRef({ answer, textOnly, materialOpened, previousOpened });
+  const latest = useRef({ answer, materialOpened, previousOpened });
   const timer = useRef<number | undefined>(undefined);
 
   useEffect(() => {
-    latest.current = { answer, textOnly, materialOpened, previousOpened };
-  }, [answer, textOnly, materialOpened, previousOpened]);
+    latest.current = { answer, materialOpened, previousOpened };
+  }, [answer, materialOpened, previousOpened]);
 
   function buildPayload(): AttemptPayload {
     return {
       answerText: latest.current.answer,
       answerDoc: docRef.current,
       scene: sceneRef.current,
-      textOnly: latest.current.textOnly,
+      // 글/그림은 탭으로 고른다. 그린 것은 항상 함께 저장한다(저장 형식의 필드는 이전 기록 때문에 남긴다).
+      textOnly: false,
       materialOpened: latest.current.materialOpened,
       previousAnswerOpened: latest.current.previousOpened,
     };
@@ -152,7 +156,7 @@ export default function AttemptEditor({
     }
   }
 
-  const canComplete = answer.trim().length > 0 || (!textOnly && drawingCount > 0);
+  const canComplete = answer.trim().length > 0 || drawingCount > 0;
 
   function onComplete() {
     // 중복 제출을 막는다. 성공하면 호출한 쪽이 화면을 옮긴다.
@@ -174,59 +178,54 @@ export default function AttemptEditor({
     document.getElementById(`tab-${next}`)?.focus();
   }
 
-  const statusChip =
-    status === "saved"
-      ? "bg-brand-50 text-brand-900"
-      : status === "saving"
-        ? "bg-chip text-muted"
-        : "bg-bad-bg text-bad-fg";
-
   const basisLabel = isMaterial ? "근거: 내 자료" : "근거: AI 일반 지식";
-  const chip = "shrink-0 rounded-md bg-brand-50 px-2 py-0.5 text-[11px] font-medium leading-4 text-brand-900";
+  const chip = "shrink-0 rounded-full bg-brand-50 px-2 py-1 text-[11px] font-medium leading-4 text-brand-900";
+  const statusLabel = status === "saved" ? "이 기기에 자동 저장됨" : status === "saving" ? "저장 중…" : "저장하지 못했어요";
+  const count = `${answer.length.toLocaleString()} / ${ANSWER_MAX_CHARS.toLocaleString()}자`;
+  const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
 
   return (
-    <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-4 px-4 py-4 md:px-6 md:py-6">
-      <FlowSteps current={step} />
-      <header className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-          <Link href={backHref} className="shrink-0 text-[13px] font-semibold leading-5 text-brand hover:underline">
+    <>
+      <div className="mx-auto flex w-full max-w-[1152px] flex-col gap-4 px-4 pb-36 pt-4 md:px-6 md:pb-28 md:pt-6">
+        <FlowSteps current={step} />
+        <div className="flex items-center justify-between gap-3">
+          <Link href={backHref} className={`flex shrink-0 items-center gap-1 rounded-lg text-[14px] font-semibold leading-5 text-muted hover:text-ink ${focusRing}`}>
+            <Image src="/write/back-18.svg" alt="" width={18} height={18} />
             {backLabel}
           </Link>
-          <h1 className="truncate text-[18px] font-semibold leading-6 text-ink">{title}</h1>
-          <span className={chip}>{basisLabel}</span>
-          {tag && <span className={chip}>{tag}</span>}
-        </div>
-        <div className="flex items-center gap-2" aria-live="polite">
-          <span className={`rounded-full px-3 py-1 text-[11px] font-medium leading-[14px] ${statusChip}`}>
-            {status === "saved" && "이 기기에 자동 저장됨"}
-            {status === "saving" && "저장 중…"}
-            {status === "failed" && "저장하지 못했어요"}
-          </span>
-          {status === "failed" && (
-            <button
-              type="button"
-              onClick={persist}
-              className="rounded-lg px-2 py-1 text-[12px] font-semibold leading-4 text-brand hover:bg-brand-50"
+          <div className="flex items-center gap-1">
+            <div
+              aria-live="polite"
+              className={`flex items-center gap-1 rounded-full border px-2 py-1 ${status === "failed" ? "border-bad-fg bg-bad-bg text-bad-fg" : "border-line bg-white text-muted"}`}
             >
-              다시 시도
-            </button>
-          )}
+              <Image src="/write/saved-14.svg" alt="" width={14} height={14} className={status === "saved" ? "" : "opacity-40"} />
+              <span className="text-[11px] font-medium leading-4">{statusLabel}</span>
+            </div>
+            {status === "failed" && (
+              <button type="button" onClick={persist} className="rounded-lg px-2 py-1 text-[12px] font-semibold leading-4 text-brand hover:bg-brand-50">
+                다시 시도
+              </button>
+            )}
+          </div>
         </div>
-      </header>
 
-      <section className="flex flex-col gap-1.5 rounded-2xl border border-line bg-white p-4" aria-label="고른 질문">
-        <p className="text-[11px] font-medium leading-4 text-muted">
-          {question.source === "none" ? "질문 없이 자유 설명" : "질문"}
-        </p>
-        <p className="text-[16px] font-semibold leading-6 text-ink">
-          {question.text || "배운 내용을 기억나는 대로 자유롭게 설명해 보세요."}
-        </p>
-      </section>
+        <section className="flex items-center justify-between gap-4 rounded-2xl border border-line bg-white p-4 md:px-6" aria-label="고른 질문">
+          <div className="flex min-w-0 flex-col gap-2 md:gap-1">
+            <div className="flex flex-wrap items-center gap-1">
+              <h1 className="mr-1 text-[16px] font-semibold leading-[22px] text-ink max-md:order-last max-md:basis-full max-md:pt-1 md:text-[18px] md:leading-6">{title}</h1>
+              <span className={chip}>{basisLabel}</span>
+              {tag && <span className={chip}>{tag}</span>}
+            </div>
+            <p className="text-[14px] leading-[22.75px] text-ink md:text-[16px] md:leading-6">
+              {question.text || "배운 내용을 기억나는 대로 자유롭게 설명해 보세요."}
+            </p>
+          </div>
+          <Image src="/write/mascot.png" alt="" width={56} height={61} className="hidden shrink-0 object-contain md:block" />
+        </section>
 
-      <div className="flex flex-col gap-4">
-        <section className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-4" aria-label="설명 작성">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div role="tablist" aria-label="작성 방식" className="flex gap-1 rounded-xl bg-surface-2 p-1" onKeyDown={onTabKey}>
+        <section className="overflow-hidden rounded-2xl border border-line bg-white" aria-label="설명 작성">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-surface-2 px-4 py-1 md:px-6 md:py-2">
+            <div role="tablist" aria-label="작성 방식" className="flex gap-1 rounded-xl border border-line bg-surface p-1" onKeyDown={onTabKey}>
               {TABS.map((t) => (
                 <button
                   key={t.id}
@@ -237,47 +236,33 @@ export default function AttemptEditor({
                   aria-controls={`panel-${t.id}`}
                   tabIndex={tab === t.id ? 0 : -1}
                   onClick={() => setTab(t.id)}
-                  className={`rounded-lg px-4 py-1.5 text-[13px] font-semibold leading-5 focus-visible:outline-2 focus-visible:outline-brand ${
-                    tab === t.id ? "bg-white text-brand-900 shadow-sm" : "text-muted hover:text-ink"
+                  className={`flex items-center gap-1 rounded-md border px-2 py-1 text-[12px] font-semibold leading-4 focus-visible:outline-2 focus-visible:outline-brand md:px-4 ${
+                    tab === t.id ? "border-line bg-white text-ink" : "border-transparent text-muted hover:text-ink"
                   }`}
                 >
+                  <Image src={`/write/${t.id}-16.svg`} alt="" width={16} height={16} />
                   {t.label}
                 </button>
               ))}
             </div>
-            {tab === "draw" && (
-              <label className="flex cursor-pointer items-center gap-2 text-[12px] leading-4 text-muted">
-                <input
-                  type="checkbox"
-                  checked={textOnly}
-                  onChange={(e) => {
-                    latest.current = { ...latest.current, textOnly: e.target.checked };
-                    // 그림판을 다시 켤 때는 지금까지 그린 장면으로 시작한다.
-                    if (!e.target.checked) setCanvasInitial(sceneRef.current);
-                    setTextOnly(e.target.checked);
-                    markDirty();
-                  }}
-                  className="size-4 accent-brand"
-                />
-                그림 없이 글로만 설명할래요
-              </label>
+            {tab === "text" && (
+              <>
+                <p className="hidden text-[12px] leading-[18px] text-muted md:block">참고 자료 없이 기억나는 대로 자유롭게 적어 보세요</p>
+                <p className="text-[11px] font-medium leading-4 text-muted tabular-nums md:hidden">{count}</p>
+              </>
             )}
           </div>
 
           {/* 두 패널은 항상 마운트해 둔다(탭을 바꿔도 그림판의 되돌리기 기록과 글이 유지된다). */}
           <div role="tabpanel" id="panel-draw" aria-labelledby="tab-draw" hidden={tab !== "draw"}>
-            {textOnly ? (
-              <p className="rounded-xl bg-surface px-3 py-6 text-center text-[13px] leading-5 text-muted">
-                그림판을 숨겼어요. 글 탭에서 글로만 설명해 주세요. 그린 그림은 지워지지 않고 다시 켜면 돌아와요.
-              </p>
-            ) : (
-              <div className="h-[78dvh] min-h-[560px] max-h-[1000px] overflow-hidden rounded-xl border border-line">
+            {drawOpened && (
+              <div className="h-[calc(100dvh-220px)] min-h-[440px] max-h-[900px] scroll-mb-24 overflow-hidden">
                 <ExcalidrawCanvas initial={canvasInitial} onSceneChange={onSceneChange} />
               </div>
             )}
           </div>
 
-          <div role="tabpanel" id="panel-text" aria-labelledby="tab-text" hidden={tab !== "text"} className="flex flex-col gap-2">
+          <div role="tabpanel" id="panel-text" aria-labelledby="tab-text" hidden={tab !== "text"}>
             <RichTextEditor
               initialDoc={initialDoc}
               maxChars={ANSWER_MAX_CHARS}
@@ -288,35 +273,19 @@ export default function AttemptEditor({
                 setAnswer(text);
                 markDirty();
               }}
+              footer={
+                <div className="mx-8 hidden items-center justify-between gap-2 border-t border-line pb-4 pt-2 md:flex">
+                  <p className="text-[12px] leading-[18px] text-muted">그림 탭에서 도식을 추가해도 함께 저장돼요</p>
+                  <p className="text-[11px] font-medium leading-4 text-muted tabular-nums">{count}</p>
+                </div>
+              }
             />
-            <p className="text-right text-[11px] leading-4 text-muted tabular-nums">
-              {answer.length.toLocaleString()} / {ANSWER_MAX_CHARS.toLocaleString()}자
-            </p>
           </div>
         </section>
 
+        {(isMaterial || previousAnswer) && (
         <aside className="grid items-start gap-4 md:grid-cols-2">
-          <div className="flex flex-col gap-2 rounded-2xl border border-line bg-white p-4">
-            <button
-              type="button"
-              onClick={onComplete}
-              disabled={!canComplete || completing}
-              className="w-full rounded-lg bg-brand py-2.5 text-[14px] font-semibold leading-5 text-white hover:bg-brand-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              {completing ? "저장하는 중…" : completeLabel}
-            </button>
-            {!canComplete && (
-              <p className="text-center text-[12px] leading-[18px] text-muted">글이나 그림을 하나라도 남기면 완료할 수 있어요.</p>
-            )}
-            {completeError && (
-              <p role="alert" className="text-[12px] leading-[18px] text-bad-fg">
-                {completeError}
-              </p>
-            )}
-            <p className="text-[12px] leading-[18px] text-muted">{completeHint}</p>
-          </div>
-
-          {isMaterial ? (
+          {isMaterial && (
             <section className="flex flex-col gap-2 rounded-2xl border border-line bg-white p-4" aria-labelledby="material-title">
               <h2 id="material-title" className="text-[14px] font-semibold leading-5 text-ink">
                 참고 자료
@@ -352,10 +321,6 @@ export default function AttemptEditor({
                 {materialOpened ? "이번 시도에서 자료를 열어 봤다고 기록돼요." : "자료를 열면 열람 여부가 시도 기록에 표시돼요."}
               </p>
             </section>
-          ) : (
-            <p className="rounded-2xl border border-line bg-white p-4 text-[12px] leading-[18px] text-muted">
-              교재 기준 평가가 아니에요. 확인이 필요한 내용은 제안으로 보여 드려요.
-            </p>
           )}
 
           {previousAnswer && (
@@ -399,7 +364,36 @@ export default function AttemptEditor({
             </section>
           )}
         </aside>
+        )}
+
+        <p className="px-1 text-[12px] leading-[18px] text-muted md:hidden">{isMaterial && "내 자료를 기준으로 확인해요. "}확인이 필요한 내용은 AI 확인 화면에서 제안으로 보여 드려요.</p>
       </div>
-    </div>
+
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white px-4 pb-[max(8px,env(safe-area-inset-bottom))] pt-2 md:px-6">
+        <div className="mx-auto flex w-full max-w-[1104px] flex-col gap-1 md:flex-row md:items-center md:justify-between md:gap-4">
+          <div className="order-last text-center text-[12px] leading-[18px] md:order-first md:text-left">
+            {completeError ? (
+              <p role="alert" className="text-bad-fg">
+                {completeError}
+              </p>
+            ) : (
+              <>
+                <p className="text-muted md:text-ink">{canComplete ? completeHint : "글이나 그림을 하나라도 남기면 완료할 수 있어요."}</p>
+                <p className="hidden text-muted md:block">{isMaterial && "내 자료를 기준으로 확인해요. "}복습 간격은 홈에서 바꿀 수 있어요.</p>
+              </>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={onComplete}
+            disabled={!canComplete || completing}
+            className={`flex shrink-0 items-center justify-center gap-1 rounded-full bg-brand px-8 py-2 text-[14px] font-semibold leading-5 text-white hover:bg-brand-900 disabled:cursor-not-allowed disabled:opacity-40 ${focusRing}`}
+          >
+            <Image src="/write/done-16.svg" alt="" width={16} height={16} />
+            {completing ? "저장하는 중…" : completeLabel}
+          </button>
+        </div>
+      </div>
+    </>
   );
 }
