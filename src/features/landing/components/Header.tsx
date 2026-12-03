@@ -12,12 +12,12 @@ const NAV = [
 export function Header() {
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-white/95 backdrop-blur">
-      <div className="mx-auto flex h-[44px] w-full max-w-[1024px] items-center justify-between px-4 xl:px-0">
+      <div className="mx-auto flex h-[52px] w-full max-w-[1024px] items-center justify-between px-4 xl:px-0">
         <Link href="/" className="flex items-center gap-2">
           <span className="flex size-7 items-center justify-center rounded-md bg-brand">
             <Icon name="header-logo" />
           </span>
-          <span className="text-base font-semibold leading-[22px] text-ink">보끼와 복기</span>
+          <span className="text-[18px] font-semibold leading-6 text-ink">보끼와 복기</span>
         </Link>
 
         <nav aria-label="주요 메뉴" className="hidden items-center gap-6 md:flex">
