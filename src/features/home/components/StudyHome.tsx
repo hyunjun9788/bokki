@@ -29,7 +29,7 @@ const chipQuiet = "rounded-full bg-chip px-2.5 py-1 text-[11px] font-medium lead
 const ghostBtn = `rounded-lg px-3 py-2 text-[12px] font-semibold leading-4 text-muted hover:bg-surface-2 ${focusRing}`;
 const pillBase = `inline-flex items-center justify-center rounded-full px-4 py-2.5 text-[12px] font-semibold leading-4 ${focusRing}`;
 
-const basisLabel = (s: Study) => (s.mode === "material" ? "근거: 내 자료" : "근거: AI 일반 지식");
+const basisLabel = (s: Study) => (s.mode === "material" ? "내 자료 기반" : "AI 지식 기반");
 
 function Stat({ label, value, strong }: { label: string; value: number; strong?: boolean }) {
   return (
@@ -67,7 +67,7 @@ function DueCard({ study, today, primary, onResult }: { study: Study; today: num
           ))}
           <span className="text-[11px] leading-4 text-muted">{INTERVAL_DAYS[step]}일 간격 복습</span>
           {study.mode === "general" && (
-            <span className="rounded-full bg-warn-bg px-2.5 py-1 text-[11px] font-medium leading-4 text-warn-fg">교재 확인 필요할 수 있음</span>
+            <span className="rounded-full bg-warn-bg px-2.5 py-1 text-[11px] font-medium leading-4 text-warn-fg">학습 자료 확인 권장</span>
           )}
         </div>
         <h3 className="truncate text-[18px] font-semibold leading-6 text-ink">{study.title}</h3>
@@ -147,7 +147,7 @@ export function StudyHome() {
         </div>
         <div className="hidden gap-2 md:flex">
           <Stat label="오늘 복습" value={due.length} strong />
-          <Stat label="검토 대기" value={0} />
+          <Stat label="확인할 개념" value={0} />
           <Stat label="전체 주제" value={studies.length} />
         </div>
       </section>

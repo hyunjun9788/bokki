@@ -95,7 +95,7 @@ export function FeedbackRequestModal({ studyId, onLater, onDone }: { studyId: st
               <div className="flex min-w-0 flex-col md:gap-0.5">
                 <div className="flex flex-wrap items-center gap-1">
                   <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-medium leading-4 text-brand-900">
-                    {isMaterial ? "근거: 내 자료" : "근거: AI 일반 지식"}
+                    {isMaterial ? "내 자료 기반" : "AI 지식 기반"}
                   </span>
                   <span className="text-[12px] leading-[18px] text-muted">복기를 저장했어요 · {savedOn}</span>
                 </div>
@@ -141,7 +141,7 @@ export function FeedbackRequestModal({ studyId, onLater, onDone }: { studyId: st
           <div className="flex flex-col-reverse gap-1 border-t border-line bg-surface px-4 py-2 md:flex-row md:items-center md:justify-between md:px-6 md:py-4">
             <div className="flex items-center justify-between gap-2 md:contents">
               <Link href="/review-items" className={`rounded-lg py-2 text-[12px] font-semibold leading-4 text-muted hover:text-ink md:mr-auto ${focusRing}`}>
-                검토 대기 모아 보기
+                복습할 개념 보기
               </Link>
               <button type="button" onClick={onLater} className={`rounded-xl border border-line bg-white px-4 py-2 text-[12px] font-semibold leading-4 text-muted hover:bg-surface-2 ${focusRing}`}>
                 나중에 하기

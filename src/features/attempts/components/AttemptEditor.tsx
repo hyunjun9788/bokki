@@ -178,7 +178,7 @@ export default function AttemptEditor({
     document.getElementById(`tab-${next}`)?.focus();
   }
 
-  const basisLabel = isMaterial ? "근거: 내 자료" : "근거: AI 일반 지식";
+  const basisLabel = isMaterial ? "내 자료 기반" : "AI 지식 기반";
   const chip = "shrink-0 rounded-full bg-brand-50 px-2 py-1 text-[11px] font-medium leading-4 text-brand-900";
   const statusLabel = status === "saved" ? "이 기기에 자동 저장됨" : status === "saving" ? "저장 중…" : "저장하지 못했어요";
   const count = `${answer.length.toLocaleString()} / ${ANSWER_MAX_CHARS.toLocaleString()}자`;

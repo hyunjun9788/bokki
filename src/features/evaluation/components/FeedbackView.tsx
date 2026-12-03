@@ -52,8 +52,8 @@ const COUNT_TONE = { ok: "bg-ok-bg text-ok-fg", warn: "bg-warn-bg text-warn-fg",
 function Counts({ strength, gap, check }: { strength: number; gap: number; check: number }) {
   const list = [
     { label: "잘 설명", short: "잘 설명", n: strength, tone: "ok" },
-    { label: "보완 제안", short: "보완", n: gap, tone: "warn" },
-    { label: "확인 필요", short: "확인", n: check, tone: "brand" },
+    { label: "부족한 개념", short: "부족", n: gap, tone: "warn" },
+    { label: "헷갈리는 개념", short: "헷갈림", n: check, tone: "brand" },
   ] as const;
   return (
     <dl className="flex gap-1 md:gap-2">
@@ -154,7 +154,7 @@ export function FeedbackView({ studyId }: { studyId: string | null }) {
             <div className="flex min-w-0 flex-1 flex-col gap-2 md:gap-1">
               <div className="flex flex-wrap items-center justify-between gap-1 md:justify-start">
                 <span className="rounded-full bg-brand-50 px-2 py-1 text-[11px] font-medium leading-4 text-brand-900">
-                  {isMaterial ? "근거: 내 자료" : "근거: AI 일반 지식"}
+                  {isMaterial ? "내 자료 기반" : "AI 지식 기반"}
                 </span>
                 <p className="text-[12px] leading-[18px] tracking-[0.1px] text-muted">복기를 저장했어요 · {savedOn}</p>
               </div>
@@ -209,7 +209,7 @@ export function FeedbackView({ studyId }: { studyId: string | null }) {
                       </Section>
                     )}
                     {gaps.length > 0 && (
-                      <Section title={`보완할 부분 (${gaps.length})`} icon="gap" aside="AI 제안은 확정된 오개념이 아니에요">
+                      <Section title={`부족한 개념 (${gaps.length})`} icon="gap" aside="직접 확인하고 복습할 내용을 골라 보세요">
                         <ul className="flex flex-col gap-2 md:gap-4">
                           {gaps.map((i) => (
                             <ReviewItemCard key={i.id} item={i} />
@@ -218,7 +218,7 @@ export function FeedbackView({ studyId }: { studyId: string | null }) {
                       </Section>
                     )}
                     {checks.length > 0 && (
-                      <Section title={`확인이 필요한 부분 (${checks.length})`} icon="check">
+                      <Section title={`헷갈리는 개념 (${checks.length})`} icon="check">
                         <ul className="flex flex-col gap-2 md:gap-4">
                           {checks.map((i) => (
                             <ReviewItemCard key={i.id} item={i} />
@@ -259,7 +259,7 @@ export function FeedbackView({ studyId }: { studyId: string | null }) {
             )}
             <ScheduleCard study={study} today={today} />
             <Link href="/review-items" className={`self-start rounded-lg text-[12px] font-semibold leading-4 text-muted hover:text-ink ${focusRing}`}>
-              검토 대기 모아 보기
+              복습할 개념 보기
             </Link>
           </aside>
         </div>
