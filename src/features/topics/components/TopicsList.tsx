@@ -77,7 +77,7 @@ function TopicCard({
   const next =
     !s || s.status !== "active" ? "1·3·7일 복습 완료" : `다음 복습 ${dueLabel(study, today)}`;
   const soon = !!s && s.status === "active" && daysUntilDue(s, today) <= 3;
-  const basis = isMaterial ? "근거: 내 자료" : "근거: AI 일반 지식";
+  const basis = isMaterial ? "내 자료 기반" : "AI 지식 기반";
   const nextShort = !s || s.status !== "active" ? "복습 완료" : dueLabel(study, today);
   const format = { both: "글 + 그림", drawing: "그림 중심", text: "글 중심", empty: "" }[attemptFormat(last)];
   const validFolder = folders.some((f) => f.id === study.folderId) ? study.folderId : null;

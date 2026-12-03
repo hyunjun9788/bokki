@@ -9,7 +9,7 @@ import type { IconName } from "@/shared/ui/icons";
 export const NAV_ITEMS = [
   { key: "today", label: "오늘의 복습", short: "오늘의 복습", href: "/home", icon: "calendar" },
   { key: "topics", label: "내 학습", short: "내 학습", href: "/topics", icon: "folder" },
-  { key: "review", label: "검토 대기", short: "검토 대기", href: "/review-items", icon: "fact" },
+  { key: "review", label: "복습할 개념", short: "복습할 개념", href: "/review-items", icon: "fact" },
 ] as const satisfies readonly {
   key: string;
   label: string;
