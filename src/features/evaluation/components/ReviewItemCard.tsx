@@ -14,8 +14,9 @@ export const STATUS_LABEL: Record<ReviewStatus, string> = {
 };
 
 const KIND_LABEL = { gap: "보완할 부분", check: "확인이 필요한 부분" } as const;
+const SHORT_LABEL = { gap: "보완 제안", check: "확인 필요" } as const;
 
-const act = "rounded-full border px-3 py-1.5 text-[12px] font-semibold leading-4";
+const act = "border px-2 py-2 text-[12px] font-semibold leading-4";
 
 /**
  * 검토 항목 한 개. AI 제안은 확정된 오개념이 아니라서 사용자가 수용·수정·보류·삭제한다(기획서 5.4).
@@ -30,13 +31,24 @@ export function ReviewItemCard({ item, studyTitle }: { item: ReviewItem; studyTi
   const isMaterial = item.basis === "material";
 
   return (
-    <li className="flex flex-col gap-2.5 rounded-2xl border border-line bg-white p-4 md:p-5">
+    <li className="flex flex-col gap-2.5 rounded-2xl border border-line bg-white p-4 md:gap-4 md:p-6">
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="rounded-full bg-brand-50 px-2.5 py-1 text-[11px] font-semibold leading-4 text-brand-900">{KIND_LABEL[item.kind]}</span>
-        <span className={`rounded-full px-2.5 py-1 text-[11px] font-medium leading-4 ${isMaterial ? "border border-line bg-white text-brand" : "bg-chip text-muted"}`}>
-          {isMaterial ? "근거: 내 자료" : "근거: AI 일반 지식"}
-        </span>
-        {item.needsTextbookCheck && <span className="rounded-full bg-warn-bg px-2.5 py-1 text-[11px] font-medium leading-4 text-warn-fg">교재 확인 필요</span>}
+        {/* 주제가 섞이는 모아 보기(studyTitle 있음)에서는 항목마다 종류와 근거 유형을 보여 준다. 피드백 화면은 구역 제목과 상단 요약이 대신한다. */}
+        {studyTitle ? (
+          <>
+            <span className="rounded-full bg-brand-50 px-2 py-1 text-[11px] font-medium leading-4 text-brand-900">{KIND_LABEL[item.kind]}</span>
+            <span className={`rounded-full px-2 py-1 text-[11px] font-medium leading-4 ${isMaterial ? "border border-line bg-white text-brand" : "bg-chip text-muted"}`}>
+              {isMaterial ? "근거: 내 자료" : "근거: AI 일반 지식"}
+            </span>
+          </>
+        ) : (
+          !item.needsTextbookCheck && (
+            <span className={`rounded-full px-2 py-1 text-[11px] font-medium leading-4 ${item.kind === "gap" ? "bg-warn-bg text-warn-fg" : "bg-brand-50 text-brand-900"}`}>
+              {SHORT_LABEL[item.kind]}
+            </span>
+          )
+        )}
+        {item.needsTextbookCheck && <span className="rounded-full bg-warn-bg px-2 py-1 text-[11px] font-medium leading-4 text-warn-fg">교재 확인 필요</span>}
         <span className="ml-auto text-[11px] font-medium leading-4 text-muted">{STATUS_LABEL[item.status]}</span>
       </div>
 
@@ -63,7 +75,7 @@ export function ReviewItemCard({ item, studyTitle }: { item: ReviewItem; studyTi
                 set("edited", draft);
                 setEditing(false);
               }}
-              className={`${act} border-brand bg-brand text-white hover:bg-brand-900 disabled:opacity-40 ${focusRing}`}
+              className={`${act} rounded-full border-brand bg-brand px-4 text-white hover:bg-brand-900 disabled:opacity-40 ${focusRing}`}
             >
               수정 저장
             </button>
@@ -73,14 +85,14 @@ export function ReviewItemCard({ item, studyTitle }: { item: ReviewItem; studyTi
                 setDraft(item.text);
                 setEditing(false);
               }}
-              className={`${act} border-line bg-white text-muted hover:bg-surface-2 ${focusRing}`}
+              className={`${act} rounded-xl border-line bg-white text-muted hover:bg-surface-2 ${focusRing}`}
             >
               취소
             </button>
           </div>
         </div>
       ) : (
-        <p className="text-[14px] leading-6 text-ink">{item.text}</p>
+        <p className="text-[14px] leading-[22.75px] text-ink md:text-[16px] md:leading-[26px]">{item.text}</p>
       )}
 
       {item.evidenceExcerpt && (
@@ -91,19 +103,21 @@ export function ReviewItemCard({ item, studyTitle }: { item: ReviewItem; studyTi
       )}
 
       {!editing && (
-        <div className="flex flex-wrap gap-2" role="group" aria-label="이 항목 처리">
-          <button type="button" aria-pressed={item.status === "accepted"} onClick={() => set("accepted")} className={`${act} ${focusRing} ${item.status === "accepted" ? "border-brand bg-brand text-white" : "border-brand bg-white text-brand hover:bg-brand-50"}`}>
-            수용
-          </button>
-          <button type="button" onClick={() => setEditing(true)} className={`${act} border-line bg-white text-ink hover:bg-surface-2 ${focusRing}`}>
-            수정
-          </button>
-          <button type="button" aria-pressed={item.status === "deferred"} onClick={() => set("deferred")} className={`${act} ${focusRing} ${item.status === "deferred" ? "border-ink bg-ink text-white" : "border-line bg-white text-ink hover:bg-surface-2"}`}>
-            보류
-          </button>
-          <button type="button" onClick={() => set("deleted")} className={`${act} border-line bg-white text-bad-fg hover:bg-bad-bg ${focusRing}`}>
+        <div className="flex items-center justify-between gap-2 border-t border-line pt-2" role="group" aria-label="이 항목 처리">
+          <button type="button" onClick={() => set("deleted")} className={`rounded-xl px-1 py-2 text-[12px] font-semibold leading-4 text-[#dc2626] hover:bg-bad-bg md:px-2 ${focusRing}`}>
             삭제
           </button>
+          <div className="flex items-center gap-1">
+            <button type="button" aria-pressed={item.status === "deferred"} onClick={() => set("deferred")} className={`${act} ${focusRing} rounded-xl ${item.status === "deferred" ? "border-ink bg-ink text-white" : "border-line bg-white text-muted hover:bg-surface-2"}`}>
+              보류
+            </button>
+            <button type="button" onClick={() => setEditing(true)} className={`${act} rounded-xl border-line bg-white text-muted hover:bg-surface-2 ${focusRing}`}>
+              수정
+            </button>
+            <button type="button" aria-pressed={item.status === "accepted"} onClick={() => set("accepted")} className={`${act} ${focusRing} rounded-full border-brand bg-brand px-4 text-white hover:bg-brand-900`}>
+              {item.status === "accepted" ? "✓ 수용" : "수용"}
+            </button>
+          </div>
         </div>
       )}
       {failed && (

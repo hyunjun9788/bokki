@@ -4,7 +4,8 @@ import type { JSONContent } from "@tiptap/core";
 import { CharacterCount, Placeholder } from "@tiptap/extensions";
 import { EditorContent, useEditor, useEditorState, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import { useRef, useState } from "react";
+import Image from "next/image";
+import { useRef, useState, type ReactNode } from "react";
 
 export type RichTextChange = {
   /** 서식을 포함한 문서(저장용) */
@@ -68,15 +69,15 @@ const extensions = (placeholder: string, limit: number) => [
   CharacterCount.configure({ limit }),
 ];
 
-type Cmd = { label: string; title: string; active: (e: Editor) => boolean; run: (e: Editor) => void };
+type Cmd = { label: string; title: string; icon?: string; divider?: boolean; active: (e: Editor) => boolean; run: (e: Editor) => void };
 
 const COMMANDS: Cmd[] = [
   { label: "제목", title: "제목", active: (e) => e.isActive("heading", { level: 2 }), run: (e) => e.chain().focus().toggleHeading({ level: 2 }).run() },
   { label: "소제목", title: "소제목", active: (e) => e.isActive("heading", { level: 3 }), run: (e) => e.chain().focus().toggleHeading({ level: 3 }).run() },
-  { label: "굵게", title: "굵게 (Ctrl+B)", active: (e) => e.isActive("bold"), run: (e) => e.chain().focus().toggleBold().run() },
-  { label: "기울임", title: "기울임 (Ctrl+I)", active: (e) => e.isActive("italic"), run: (e) => e.chain().focus().toggleItalic().run() },
-  { label: "목록", title: "글머리 목록", active: (e) => e.isActive("bulletList"), run: (e) => e.chain().focus().toggleBulletList().run() },
-  { label: "번호", title: "번호 목록", active: (e) => e.isActive("orderedList"), run: (e) => e.chain().focus().toggleOrderedList().run() },
+  { label: "굵게", icon: "bold", divider: true, title: "굵게 (Ctrl+B)", active: (e) => e.isActive("bold"), run: (e) => e.chain().focus().toggleBold().run() },
+  { label: "기울임", icon: "italic", title: "기울임 (Ctrl+I)", active: (e) => e.isActive("italic"), run: (e) => e.chain().focus().toggleItalic().run() },
+  { label: "목록", icon: "list", divider: true, title: "글머리 목록", active: (e) => e.isActive("bulletList"), run: (e) => e.chain().focus().toggleBulletList().run() },
+  { label: "번호", icon: "ordered", title: "번호 목록", active: (e) => e.isActive("orderedList"), run: (e) => e.chain().focus().toggleOrderedList().run() },
 ];
 
 export function RichTextEditor({
@@ -84,11 +85,14 @@ export function RichTextEditor({
   maxChars,
   placeholder,
   onChange,
+  footer,
 }: {
   initialDoc: JSONContent | null;
   maxChars: number;
   placeholder: string;
   onChange: (change: RichTextChange) => void;
+  /** 입력 영역 아래에 붙는 안내 줄 */
+  footer?: ReactNode;
 }) {
   const editorRef = useRef<Editor | null>(null);
   const [overflowed, setOverflowed] = useState(false);
@@ -124,7 +128,7 @@ export function RichTextEditor({
         role: "textbox",
         "aria-multiline": "true",
         "aria-label": "내 설명",
-        class: "bokki-prose h-full min-h-[360px] px-5 py-4 text-[15px] leading-7 text-ink focus:outline-none",
+        class: "bokki-prose h-full min-h-[228px] md:min-h-[360px] p-4 text-[14px] leading-[22.75px] md:p-8 md:text-[16px] md:leading-[26px] text-ink focus:outline-none",
       },
     },
     onUpdate: ({ editor: e }) => {
@@ -143,28 +147,33 @@ export function RichTextEditor({
   if (!editor) return null;
 
   return (
-    <div className="flex h-[70dvh] min-h-[420px] flex-col overflow-hidden rounded-xl border border-line bg-white focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/30">
-      <div role="toolbar" aria-label="글 서식" className="flex flex-wrap gap-1 border-b border-line bg-surface px-2 py-1.5">
+    <div className="flex h-[48dvh] min-h-[300px] flex-col overflow-hidden bg-white focus-within:ring-2 focus-within:ring-inset focus-within:ring-brand/30 md:h-[60dvh] md:min-h-[420px]">
+      <div role="toolbar" aria-label="글 서식" className="flex flex-wrap items-center gap-1 border-b border-line bg-surface px-4 py-1 md:px-6">
         {COMMANDS.map((c, i) => (
+          <span key={c.label} className="flex items-center gap-1">
+          {c.divider && <span aria-hidden className="mx-1 hidden h-4 w-px bg-line md:block" />}
           <button
-            key={c.label}
             type="button"
+            aria-label={c.label}
             title={c.title}
             aria-pressed={activeStates[i]}
             // 눌러도 에디터의 선택이 풀리지 않게 한다.
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => c.run(editor)}
-            className={`rounded-lg px-2.5 py-1 text-[12px] font-semibold leading-4 focus-visible:outline-2 focus-visible:outline-brand ${
+            className={`flex h-8 items-center gap-1 rounded-md px-1 text-[11px] font-medium leading-4 focus-visible:outline-2 md:px-2 md:text-[12px] md:font-semibold focus-visible:outline-2 focus-visible:outline-brand ${
               activeStates[i] ? "bg-brand-50 text-brand-900" : "text-muted hover:bg-surface-2"
             }`}
           >
-            {c.label}
+            {c.icon && <Image src={`/write/${c.icon}-16.svg`} alt="" width={16} height={16} />}
+            <span className={c.icon ? "hidden md:inline" : ""}>{c.label}</span>
           </button>
+          </span>
         ))}
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto" onClick={() => editor.chain().focus().run()}>
         <EditorContent editor={editor} className="h-full" />
       </div>
+      {footer}
       {overflowed && (
         <p role="status" className="border-t border-line bg-warn-bg px-4 py-1.5 text-[12px] leading-[18px] text-warn-fg">
           글자 수 한도({maxChars.toLocaleString()}자)에 닿아서 붙여넣은 글의 일부만 들어갔어요.

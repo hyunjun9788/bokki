@@ -9,6 +9,7 @@ import {
   subscribeEvaluations,
   type ReviewItem,
 } from "@/features/evaluation/evaluation-store";
+import { getEvalRequestsSnapshot, getServerEvalRequestsSnapshot, subscribeEvalRequests } from "@/features/evaluation/eval-requests";
 import { ReviewItemCard } from "@/features/evaluation/components/ReviewItemCard";
 import {
   getServerStudiesSnapshot,
@@ -28,6 +29,8 @@ export function ReviewItems() {
   const itemsRaw = useSyncExternalStore(subscribeEvaluations, getReviewItemsSnapshot, getServerEvaluationSnapshot);
   const studiesRaw = useSyncExternalStore(subscribeStudies, getStudiesSnapshot, getServerStudiesSnapshot);
   const today = useSyncExternalStore(subscribeToday, getTodaySnapshot, getServerTodaySnapshot);
+
+  const requests = useSyncExternalStore(subscribeEvalRequests, getEvalRequestsSnapshot, getServerEvalRequestsSnapshot);
 
   const titles = useMemo(() => new Map(parseStudies(studiesRaw).map((s) => [s.id, s.title])), [studiesRaw]);
   const items = useMemo(
@@ -52,6 +55,26 @@ export function ReviewItems() {
           AI 제안은 확정된 오개념이 아닙니다. 직접 확인해 수용·수정·보류하거나 삭제하세요.
         </p>
       </header>
+
+      {requests.length > 0 && (
+        <ul role="status" className="flex flex-col gap-2">
+          {requests.map((r) => (
+            <li
+              key={r.attemptId}
+              className={`flex flex-wrap items-center justify-between gap-2 rounded-xl px-4 py-2 text-[12px] leading-[18px] ${r.status === "failed" ? "bg-bad-bg text-bad-fg" : "bg-brand-50 text-brand-900"}`}
+            >
+              <span>
+                {r.status === "failed" ? `‘${r.title}’ 확인에 실패했어요. ${r.message}` : `‘${r.title}’ 설명을 AI가 확인하고 있어요. 끝나면 보완·확인 항목이 여기에 보여요.`}
+              </span>
+              {r.status === "failed" && (
+                <Link href={`/feedback?study=${r.studyId}`} className="font-semibold underline">
+                  다시 시도하러 가기
+                </Link>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
 
       {today === 0 ? (
         <p role="status" className="px-1 py-8 text-center text-[13px] leading-5 text-muted">
