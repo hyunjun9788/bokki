@@ -51,7 +51,7 @@ function NewStudyEditor({ topic, question }: { topic: TopicDraft; question: Ques
         backLabel="질문 다시 고르기"
         step={2}
         completeLabel="작성 완료하고 복습 예약"
-        completeHint={`완료하면 AI 확인 화면으로 이동하고 ${INTERVAL_DAYS[0]}일 뒤 복습이 예약돼요.`}
+        completeHint={`완료하면 AI 확인을 받을지 묻고, ${INTERVAL_DAYS[0]}일 뒤 복습이 예약돼요.`}
         save={(p: AttemptPayload) =>
           saveAttemptDraft({
             topicSavedAt: topic.savedAt,

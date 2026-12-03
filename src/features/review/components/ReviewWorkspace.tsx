@@ -57,7 +57,7 @@ function ReviewEditor({ study, nextQuestion }: { study: Study; nextQuestion: str
   const hint = !active
     ? "복습 일정이 끝난 주제예요. 이번 시도는 기록으로 남겨요."
     : schedule.step < lastStep
-      ? `완료하면 AI 확인 화면으로 이동하고 ${INTERVAL_DAYS[schedule.step + 1]}일 뒤 복습이 예약돼요.`
+      ? `완료하면 AI 확인을 받을지 묻고, ${INTERVAL_DAYS[schedule.step + 1]}일 뒤 복습이 예약돼요.`
       : "마지막 간격이에요. 완료하면 복습 일정이 끝나요. 필요하면 홈에서 다시 예약할 수 있어요.";
 
   const format = attemptFormat(last);
