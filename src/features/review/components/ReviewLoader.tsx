@@ -19,7 +19,9 @@ const ReviewWorkspace = dynamic(
 );
 
 export function ReviewLoader() {
-  const studyId = useSearchParams().get("study");
+  const params = useSearchParams();
+  const studyId = params.get("study");
+  const next = params.get("next");
   // 다른 학습으로 바뀌면 편집기를 새로 만든다.
-  return <ReviewWorkspace key={studyId ?? "none"} studyId={studyId} />;
+  return <ReviewWorkspace key={`${studyId ?? "none"}:${next ?? ""}`} studyId={studyId} next={next} />;
 }

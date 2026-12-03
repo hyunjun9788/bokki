@@ -102,3 +102,22 @@ html {
   pointer-events: none;
   color: var(--color-placeholder);
 }
+
+/* AI 응답 대기: 진행률을 모를 때의 흐르는 막대 */
+@keyframes indeterminate {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+.animate-indeterminate {
+  animation: indeterminate 1.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-indeterminate {
+    animation: none;
+    transform: translateX(100%);
+  }
+}

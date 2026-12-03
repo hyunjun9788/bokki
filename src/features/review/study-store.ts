@@ -32,6 +32,8 @@ export type AttemptPayload = {
   materialOpened: boolean;
   /** 재복습에서 이전 답을 열어 봤는지(기획서 5.4: 이전 답은 기본으로 가린다) */
   previousAnswerOpened: boolean;
+  /** AI 가 제안한 다음 질문으로 다시 설명한 경우 그 질문. 없으면 학습의 원래 질문 */
+  question?: string;
 };
 
 export type StudyAttempt = AttemptPayload & {
@@ -152,6 +154,7 @@ function parsePayload(v: unknown): AttemptPayload | null {
     textOnly: d.textOnly === true,
     materialOpened: d.materialOpened === true,
     previousAnswerOpened: d.previousAnswerOpened === true,
+    question: typeof d.question === "string" && d.question ? d.question : undefined,
   };
 }
 

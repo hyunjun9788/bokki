@@ -1,6 +1,8 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { FlowSteps } from "@/shared/ui/FlowSteps";
 import {
@@ -9,17 +11,18 @@ import {
   getServerEvaluationSnapshot,
   parseEvaluations,
   parseReviewItems,
-  saveEvaluation,
   subscribeEvaluations,
 } from "@/features/evaluation/evaluation-store";
-import { isMockModel, type EvalRequest, type EvalResponse } from "@/features/evaluation/types";
+import { isMockModel } from "@/features/evaluation/types";
+import { FeedbackRequestModal } from "@/features/evaluation/components/FeedbackRequestModal";
+import { requestEvaluation } from "@/features/evaluation/eval-requests";
+import { ScheduleCard } from "@/features/evaluation/components/ScheduleCard";
 import { ReviewItemCard } from "@/features/evaluation/components/ReviewItemCard";
 import {
   getServerStudiesSnapshot,
   getServerTodaySnapshot,
   getStudiesSnapshot,
   getTodaySnapshot,
-  attemptFormat,
   lastAttempt,
   parseStudies,
   subscribeStudies,
@@ -28,12 +31,56 @@ import {
 
 const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({ title, icon, aside, children }: { title: string; icon: string; aside?: string; children: React.ReactNode }) {
   return (
-    <section className="flex flex-col gap-2.5">
-      <h2 className="text-[14px] font-semibold leading-5 text-ink">{title}</h2>
+    <section className="flex flex-col gap-2 md:gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="flex items-center gap-1 text-[16px] font-semibold leading-[22px] text-ink md:text-[18px] md:leading-6">
+          <Image src={`/feedback/${icon}-16.svg`} alt="" width={16} height={16} />
+          {title}
+        </h2>
+        {aside && <p className="text-[12px] leading-[18px] tracking-[0.1px] text-muted">{aside}</p>}
+      </div>
       {children}
     </section>
+  );
+}
+
+const COUNT_TONE = { ok: "bg-ok-bg text-ok-fg", warn: "bg-warn-bg text-warn-fg", brand: "bg-brand-50 text-brand-900" } as const;
+
+/** 항목 수 요약. 점수가 아니라 개수다. */
+function Counts({ strength, gap, check }: { strength: number; gap: number; check: number }) {
+  const list = [
+    { label: "잘 설명", short: "잘 설명", n: strength, tone: "ok" },
+    { label: "보완 제안", short: "보완", n: gap, tone: "warn" },
+    { label: "확인 필요", short: "확인", n: check, tone: "brand" },
+  ] as const;
+  return (
+    <dl className="flex gap-1 md:gap-2">
+      {list.map((c) => (
+        <div key={c.label} className={`flex flex-1 items-center justify-between gap-2 rounded-xl px-2 py-1 md:flex-none md:flex-col md:items-start md:gap-1 md:px-4 md:py-2 ${COUNT_TONE[c.tone]}`}>
+          <dt className="text-[11px] font-medium leading-4">
+            <span className="md:hidden">{c.short}</span>
+            <span className="hidden md:inline">{c.label}</span>
+          </dt>
+          <dd className="text-[12px] font-semibold leading-4 md:text-[18px] md:leading-6">
+            {c.n}
+            <span className="hidden md:inline">건</span>
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+const retryClass = `flex items-center justify-center gap-1 rounded-full bg-brand px-4 py-2 text-[14px] font-semibold leading-5 tracking-[0.1px] text-white hover:bg-brand-900 ${focusRing}`;
+
+function RetryLink({ studyId, className = "" }: { studyId: string; className?: string }) {
+  return (
+    <Link href={`/review?study=${studyId}`} className={`${retryClass} ${className}`}>
+      <Image src="/feedback/eye-off-16.svg" alt="" width={16} height={16} />
+      가리고 다시 설명하기
+    </Link>
   );
 }
 
@@ -58,6 +105,7 @@ export function FeedbackView({ studyId }: { studyId: string | null }) {
     [itemsRaw, evaluation],
   );
 
+  const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -74,34 +122,14 @@ export function FeedbackView({ studyId }: { studyId: string | null }) {
   }
 
   const isMaterial = study.mode === "material";
-  const hasDrawing = attemptFormat(attempt) === "drawing" || attemptFormat(attempt) === "both";
-  const text = attempt.answerText.trim();
 
+  /** 판단 보류 뒤의 다시 확인 */
   async function request() {
     if (loading || !study || !attempt) return;
     setLoading(true);
     setError("");
-    const body: EvalRequest = {
-      basis: study.mode,
-      title: study.title,
-      question: study.question.text,
-      answerText: text,
-      materialText: isMaterial ? study.materialText : "",
-    };
-    try {
-      const res = await fetch("/api/evaluate", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-      const data: unknown = await res.json().catch(() => null);
-      if (!res.ok) {
-        const msg = typeof data === "object" && data !== null && "error" in data && typeof data.error === "string" ? data.error : "";
-        setError(msg || "평가하지 못했어요. 쓴 내용은 그대로 남아 있어요. 잠시 뒤 다시 시도해 주세요.");
-        return;
-      }
-      if (!saveEvaluation(study.id, attempt.id, data as EvalResponse)) setError("결과를 저장하지 못했어요. 저장 공간을 확인한 뒤 다시 시도해 주세요.");
-    } catch {
-      setError("연결하지 못했어요. 쓴 내용은 그대로 남아 있어요. 잠시 뒤 다시 시도해 주세요.");
-    } finally {
-      setLoading(false);
-    }
+    setError(await requestEvaluation(study, attempt));
+    setLoading(false);
   }
 
   const result = evaluation?.result;
@@ -109,143 +137,140 @@ export function FeedbackView({ studyId }: { studyId: string | null }) {
   const gaps = items.filter((i) => i.kind === "gap");
   const checks = items.filter((i) => i.kind === "check");
 
+  const ok = result?.status === "ok" ? result : null;
+  const nextQuestions = ok?.nextQuestions ?? [];
+  const savedOn = new Date(attempt.completedAt).toLocaleDateString("ko-KR", { month: "long", day: "numeric" });
+
   return (
-    <div className="mx-auto flex w-full max-w-[760px] flex-col gap-6 px-4 py-6 md:px-8 md:py-10">
-      <header className="flex flex-col gap-1.5">
-        <FlowSteps current={3} className="mb-2" />
-        <h1 className="text-[22px] font-semibold leading-7 text-ink md:text-[28px] md:leading-9">{study.title}</h1>
-        <p className="text-[12px] leading-[18px] text-muted">복기를 저장했어요.</p>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className={`rounded-full px-2.5 py-1 text-[11px] font-medium leading-4 ${isMaterial ? "border border-line bg-white text-brand" : "bg-chip text-muted"}`}>
-            {isMaterial ? "근거: 내 자료" : "근거: AI 일반 지식"}
-          </span>
-          <span className="rounded-full border border-line bg-surface px-2.5 py-1 text-[11px] font-medium leading-4 text-muted">점수 없이 항목으로 알려 드려요</span>
+    <>
+      <div className="mx-auto flex w-full max-w-[1152px] flex-col gap-6 px-4 pb-24 pt-6 md:gap-8 md:px-6 md:py-8">
+        <div className="-mb-2 flex flex-wrap items-center justify-between gap-2 md:-mb-4">
+          <FlowSteps current={3} />
+          <span className="rounded-full border border-line bg-white px-2 py-1 text-[11px] font-medium leading-4 text-muted">점수 없이 항목별 정리</span>
         </div>
-      </header>
-
-      {!evaluation && (
-        <section className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-5">
-          <div className="flex flex-col gap-1.5">
-            <h2 className="text-[14px] font-semibold leading-5 text-ink">AI에게 확인받을까요?</h2>
-            <p className="text-[13px] leading-5 text-muted">
-              {isMaterial
-                ? "등록한 자료와 비교해서, 항목마다 자료 원문을 함께 보여 드려요."
-                : "AI 일반 지식을 기준으로 해요. 교재와 비교한 평가가 아니며, 읽으신 책에서 빠졌다고 단정하지 않아요."}
-            </p>
-          </div>
-          <div className="rounded-xl bg-surface px-3 py-2.5 text-[12px] leading-[18px] text-ink">
-            <p className="mb-1 font-semibold">이번에 보내는 내용</p>
-            <ul className="list-disc pl-4 text-muted">
-              <li>질문과 쓴 글({text.length.toLocaleString()}자)</li>
-              {isMaterial && <li>등록한 자료 {study.materialText.length.toLocaleString()}자</li>}
-            </ul>
-            {hasDrawing && <p className="mt-1.5 text-warn-fg">그림은 이번 확인에 포함되지 않아요. 글 내용만 확인해요.</p>}
-          </div>
-          {text.length === 0 ? (
-            <p className="text-[13px] leading-5 text-muted">글로 쓴 내용이 없어서 확인할 수 없어요. 다시 설명할 때 글도 함께 남겨 주세요.</p>
-          ) : (
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={request}
-                disabled={loading}
-                className={`inline-flex items-center rounded-full bg-brand px-5 py-2.5 text-[13px] font-semibold leading-5 text-white hover:bg-brand-900 disabled:cursor-not-allowed disabled:opacity-50 ${focusRing}`}
-              >
-                {loading ? "확인하는 중…" : error ? "다시 시도" : "AI 피드백 받기"}
-              </button>
-              <Link href="/topics" className={`rounded-full px-4 py-2.5 text-[13px] font-semibold leading-5 text-muted hover:bg-surface-2 ${focusRing}`}>
-                나중에 하기
-              </Link>
-            </div>
-          )}
-          {error && (
-            <p role="alert" className="rounded-xl bg-bad-bg px-3 py-2 text-[12px] leading-[18px] text-bad-fg">
-              {error}
-            </p>
-          )}
-        </section>
-      )}
-
-      {evaluation && result && (
-        <>
-          {isMockModel(evaluation.modelId) && (
-            <p className="rounded-xl bg-warn-bg px-4 py-2.5 text-[12px] leading-[18px] text-warn-fg">
-              연습용 모의 평가예요. 실제 AI가 아니라 단순한 키워드 비교이니 결과를 참고만 해 주세요. 모델: {evaluation.modelId} · 프롬프트: {evaluation.promptVersion}
-            </p>
-          )}
-
-          {result.status === "withheld" ? (
-            <section className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-5">
-              <h2 className="text-[14px] font-semibold leading-5 text-ink">판단을 보류했어요</h2>
-              <p className="text-[13px] leading-5 text-muted">{result.reason}</p>
-              <div className="flex gap-2">
-                <button type="button" onClick={request} disabled={loading} className={`rounded-full border border-brand bg-white px-4 py-2 text-[12px] font-semibold leading-4 text-brand hover:bg-brand-50 disabled:opacity-50 ${focusRing}`}>
-                  {loading ? "확인하는 중…" : "다시 확인하기"}
-                </button>
+        <section className="flex flex-col gap-2 rounded-2xl border border-line bg-white p-4 md:flex-row md:items-center md:justify-between md:gap-6 md:p-6">
+          <div className="flex min-w-0 items-center gap-6">
+            <Image src="/feedback/mascot.png" alt="" width={64} height={64} className="hidden shrink-0 md:block" />
+            <div className="flex min-w-0 flex-1 flex-col gap-2 md:gap-1">
+              <div className="flex flex-wrap items-center justify-between gap-1 md:justify-start">
+                <span className="rounded-full bg-brand-50 px-2 py-1 text-[11px] font-medium leading-4 text-brand-900">
+                  {isMaterial ? "근거: 내 자료" : "근거: AI 일반 지식"}
+                </span>
+                <p className="text-[12px] leading-[18px] tracking-[0.1px] text-muted">복기를 저장했어요 · {savedOn}</p>
               </div>
-            </section>
-          ) : (
-            <>
-              {strengths.length > 0 && (
-                <Section title="잘 설명한 부분">
-                  <ul className="flex flex-col gap-2">
-                    {strengths.map((s, i) => (
-                      <li key={i} className="flex flex-col gap-2 rounded-2xl border border-line bg-white p-4">
-                        <p className="text-[14px] leading-6 text-ink">{s.text}</p>
-                        {s.evidenceExcerpt && (
-                          <blockquote className="rounded-xl bg-surface px-3 py-2 text-[12px] leading-[18px] text-ink">
-                            <span className="mb-0.5 block text-[11px] font-medium leading-4 text-muted">자료 원문</span>
-                            {s.evidenceExcerpt}
-                          </blockquote>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                </Section>
-              )}
-              {gaps.length > 0 && (
-                <Section title="보완할 부분">
-                  <p className="text-[12px] leading-[18px] text-muted">AI 제안은 확정된 오개념이 아니에요. 직접 확인해 수용·수정·보류하거나 삭제하세요.</p>
-                  <ul className="flex flex-col gap-2">
-                    {gaps.map((i) => (
-                      <ReviewItemCard key={i.id} item={i} />
-                    ))}
-                  </ul>
-                </Section>
-              )}
-              {checks.length > 0 && (
-                <Section title="확인이 필요한 부분">
-                  <ul className="flex flex-col gap-2">
-                    {checks.map((i) => (
-                      <ReviewItemCard key={i.id} item={i} />
-                    ))}
-                  </ul>
-                </Section>
-              )}
-              {result.nextQuestions.length > 0 && (
-                <Section title="다음 질문">
-                  <ul className="flex flex-col gap-2">
-                    {result.nextQuestions.map((q, i) => (
-                      <li key={i} className="rounded-2xl border border-line bg-white p-4 text-[14px] leading-6 text-ink">
-                        {q}
-                      </li>
-                    ))}
-                  </ul>
-                </Section>
-              )}
-            </>
-          )}
-        </>
-      )}
+              <h1 className="text-[22px] font-semibold leading-7 tracking-[-0.15px] text-ink md:text-[28px] md:leading-9 md:tracking-[-0.25px]">{study.title}</h1>
+            </div>
+          </div>
+          {ok && <Counts strength={strengths.length} gap={gaps.length} check={checks.length} />}
+        </section>
 
-      <div className="flex flex-wrap gap-2 border-t border-line pt-4">
-        <Link href="/review-items" className={`rounded-full border border-line bg-white px-4 py-2 text-[12px] font-semibold leading-4 text-ink hover:bg-surface-2 ${focusRing}`}>
-          검토 대기 보기
-        </Link>
-        <Link href="/topics" className={`rounded-full bg-brand px-4 py-2 text-[12px] font-semibold leading-4 text-white hover:bg-brand-900 ${focusRing}`}>
-          내 학습으로
-        </Link>
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] lg:gap-8">
+          <div className="flex min-w-0 flex-col gap-6 md:gap-8">
+            {evaluation && result && (
+              <>
+                {isMockModel(evaluation.modelId) && (
+                  <p className="rounded-xl bg-warn-bg px-4 py-2.5 text-[12px] leading-[18px] text-warn-fg">
+                    연습용 모의 평가예요. 실제 AI가 아니라 단순한 키워드 비교이니 결과를 참고만 해 주세요. 모델: {evaluation.modelId} · 프롬프트: {evaluation.promptVersion}
+                  </p>
+                )}
+
+                {result.status === "withheld" ? (
+                  <section className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-5">
+                    <h2 className="text-[14px] font-semibold leading-5 text-ink">판단을 보류했어요</h2>
+                    <p className="text-[13px] leading-5 text-muted">{result.reason}</p>
+                    <div className="flex gap-2">
+                      {error && (
+                <p role="alert" className="text-[12px] leading-[18px] text-bad-fg">
+                  {error}
+                </p>
+              )}
+              <button type="button" onClick={request} disabled={loading} className={`rounded-full border border-brand bg-white px-4 py-2 text-[12px] font-semibold leading-4 text-brand hover:bg-brand-50 disabled:opacity-50 ${focusRing}`}>
+                        {loading ? "확인하는 중…" : "다시 확인하기"}
+                      </button>
+                    </div>
+                  </section>
+                ) : (
+                  <>
+                    {strengths.length > 0 && (
+                      <Section title="잘 설명한 부분" icon="strength">
+                        <ul className="flex flex-col gap-2">
+                          {strengths.map((s, i) => (
+                            <li key={i} className="flex flex-col gap-2 rounded-2xl border border-line bg-ok-bg p-4 md:p-6">
+                              <p className="text-[14px] leading-[22.75px] text-ok-fg md:text-[16px] md:leading-6">{s.text}</p>
+                              {s.evidenceExcerpt && (
+                                <blockquote className="rounded-xl bg-white px-3 py-2 text-[12px] leading-[18px] text-ink">
+                                  <span className="mb-0.5 block text-[11px] font-medium leading-4 text-muted">자료 원문</span>
+                                  {s.evidenceExcerpt}
+                                </blockquote>
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                      </Section>
+                    )}
+                    {gaps.length > 0 && (
+                      <Section title={`보완할 부분 (${gaps.length})`} icon="gap" aside="AI 제안은 확정된 오개념이 아니에요">
+                        <ul className="flex flex-col gap-2 md:gap-4">
+                          {gaps.map((i) => (
+                            <ReviewItemCard key={i.id} item={i} />
+                          ))}
+                        </ul>
+                      </Section>
+                    )}
+                    {checks.length > 0 && (
+                      <Section title={`확인이 필요한 부분 (${checks.length})`} icon="check">
+                        <ul className="flex flex-col gap-2 md:gap-4">
+                          {checks.map((i) => (
+                            <ReviewItemCard key={i.id} item={i} />
+                          ))}
+                        </ul>
+                      </Section>
+                    )}
+                  </>
+                )}
+              </>
+            )}
+          </div>
+
+          <aside className="flex min-w-0 flex-col gap-6">
+            {evaluation && (
+              <section className="flex flex-col gap-2 md:gap-4 md:rounded-2xl md:border md:border-line md:bg-white md:p-6">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-[16px] font-semibold leading-[22px] text-ink md:text-[18px] md:leading-6">다음 질문</h2>
+                  <span className="hidden text-[11px] font-medium leading-4 text-brand md:block">5단계 · 다시 복습</span>
+                </div>
+                {nextQuestions.length > 0 && (
+                  <ul className="flex flex-col gap-1">
+                    {nextQuestions.map((q, i) => (
+                      <li key={i}>
+                        <Link
+                          href={`/review?study=${study.id}&next=${i}`}
+                          className={`flex items-start justify-between gap-2 rounded-2xl border border-line bg-white p-4 text-[14px] leading-5 text-ink hover:border-brand md:rounded-xl md:bg-surface ${focusRing}`}
+                        >
+                          <span className="min-w-0">{q}</span>
+                          <Image src="/feedback/arrow-16.svg" alt="" width={16} height={16} className="mt-0.5 shrink-0" />
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <RetryLink studyId={study.id} className="max-md:hidden" />
+              </section>
+            )}
+            <ScheduleCard study={study} today={today} />
+            <Link href="/review-items" className={`self-start rounded-lg text-[12px] font-semibold leading-4 text-muted hover:text-ink ${focusRing}`}>
+              검토 대기 모아 보기
+            </Link>
+          </aside>
+        </div>
       </div>
-    </div>
+
+      {/* 아직 확인받지 않은 시도는 팝업에서 요청한다. 결과가 저장되면 팝업이 사라지고 이 화면에 보인다. */}
+      {!evaluation && <FeedbackRequestModal studyId={study.id} onLater={() => router.push("/topics")} />}
+
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white px-4 pb-[max(8px,env(safe-area-inset-bottom))] pt-2 md:hidden">
+        <RetryLink studyId={study.id} />
+      </div>
+    </>
   );
 }
