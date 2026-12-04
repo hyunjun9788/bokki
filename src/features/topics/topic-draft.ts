@@ -1,5 +1,4 @@
 import { parseTags } from "@/features/topics/tags";
-import type { topics } from "@/server/db/schema";
 
 /**
  * 새 학습 "시작" 단계에서 입력한 주제 초안.
@@ -10,8 +9,8 @@ import type { topics } from "@/server/db/schema";
  * 개인정보·자료 원문은 이벤트 로그에 넣지 않는다(CLAUDE.md). 이 초안은 로그로 보내지 않는다.
  */
 
-/** 내 자료 기준(material) / 자료 없이 시작(general) — DB basis_type 과 동일 */
-export type TopicMode = (typeof topics.$inferInsert)["mode"];
+/** 내 자료 기준(material) / 자료 없이 시작(general) — DB basis_type(backend V1__init.sql)과 동일 */
+export type TopicMode = "material" | "general";
 
 export type TopicDraft = {
   title: string;
