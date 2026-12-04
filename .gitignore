@@ -49,3 +49,6 @@ next-env.d.ts
 
 # AI 평가 사용량 기록(로컬 개발용)
 /.data/
+
+# 평가 시험용 실제 손글씨(개인 자료라 커밋하지 않는다)
+scripts/eval/handwriting/
