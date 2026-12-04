@@ -7,13 +7,14 @@ import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { EvaluatingView } from "@/features/evaluation/components/EvaluatingView";
 import {
   getEvalRequestsSnapshot,
+  hasDrawing,
   getServerEvalRequestsSnapshot,
   requestEvaluation,
   subscribeEvalRequests,
 } from "@/features/evaluation/eval-requests";
+import { DrawingPreview } from "@/features/evaluation/components/DrawingPreview";
 import { ScheduleCard } from "@/features/evaluation/components/ScheduleCard";
 import {
-  attemptFormat,
   dueLabel,
   getServerStudiesSnapshot,
   getServerTodaySnapshot,
@@ -62,7 +63,7 @@ export function FeedbackRequestModal({ studyId, onLater, onDone }: { studyId: st
 
   const isMaterial = study.mode === "material";
   const length = attempt.answerText.trim().length;
-  const hasDrawing = attemptFormat(attempt) === "drawing" || attemptFormat(attempt) === "both";
+  const drawn = hasDrawing(attempt);
   const savedOn = new Date(attempt.completedAt).toLocaleDateString("ko-KR", { month: "long", day: "numeric" });
 
   async function request() {
@@ -123,14 +124,15 @@ export function FeedbackRequestModal({ studyId, onLater, onDone }: { studyId: st
               <p className="text-[12px] font-semibold leading-4">이번에 보내는 내용</p>
               <ul className="flex list-disc flex-col pl-4 text-[12px] leading-[18px] text-muted marker:text-brand md:text-[14px] md:leading-5">
                 <li>질문과 쓴 글 ({length.toLocaleString()}자)</li>
+                {drawn && <li>그림판 전체(도형·글자·손글씨)</li>}
                 {isMaterial && <li>등록한 자료 ({study.materialText.length.toLocaleString()}자)</li>}
               </ul>
-              {hasDrawing && <p className="text-[12px] leading-[18px] text-warn-fg">그림은 이번 확인에 포함되지 않아요.</p>}
+              {drawn && attempt.scene && <DrawingPreview scene={attempt.scene} />}
             </div>
 
             <ScheduleCard study={study} today={today} />
 
-            {length === 0 && <p className="text-[13px] leading-5 text-muted">글로 쓴 내용이 없어서 확인할 수 없어요. 다시 설명할 때 글도 함께 남겨 주세요.</p>}
+            {length === 0 && !drawn && <p className="text-[13px] leading-5 text-muted">글로 쓴 내용이 없어서 확인할 수 없어요. 다시 설명할 때 글도 함께 남겨 주세요.</p>}
             {error && (
               <p role="alert" className="rounded-xl bg-bad-bg px-3 py-2 text-[12px] leading-[18px] text-bad-fg">
                 {error}
@@ -147,7 +149,7 @@ export function FeedbackRequestModal({ studyId, onLater, onDone }: { studyId: st
                 나중에 하기
               </button>
             </div>
-            {length > 0 && (
+            {(length > 0 || drawn) && (
               <button
                 type="button"
                 onClick={request}

@@ -22,13 +22,19 @@ export type StoredEvaluation = {
 export type ReviewStatus = "pending" | "accepted" | "edited" | "deferred" | "deleted";
 export const REVIEW_STATUSES: readonly ReviewStatus[] = ["pending", "accepted", "edited", "deferred", "deleted"];
 
+export type ReviewKind = "check" | "gap" | "unsure" | "extend";
+const REVIEW_KINDS: readonly ReviewKind[] = ["check", "gap", "unsure", "extend"];
+
 export type ReviewItem = {
   id: string;
   studyId: string;
   evaluationId: string;
   attemptId: string;
-  /** gap: 보완할 부분 / check: 확인이 필요한 부분 */
-  kind: "gap" | "check";
+  /** check: 잘못 이해 / gap: 보완 / unsure: 확인 필요 / extend: 함께 보면 좋은 개념(사용자가 담은 것만) */
+  kind: ReviewKind;
+  concept?: string;
+  why?: string;
+  correct?: string;
   text: string;
   basis: EvalBasis;
   evidenceExcerpt: string | null;
@@ -111,7 +117,10 @@ export function parseReviewItems(raw: string | null): ReviewItem[] {
         studyId: str(d.studyId),
         evaluationId: str(d.evaluationId),
         attemptId: str(d.attemptId),
-        kind: d.kind === "check" ? "check" : "gap",
+        kind: REVIEW_KINDS.find((k) => k === d.kind) ?? "gap",
+        concept: str(d.concept) || undefined,
+        why: str(d.why) || undefined,
+        correct: str(d.correct) || undefined,
         text: str(d.text),
         basis: d.basis === "general" ? "general" : "material",
         evidenceExcerpt: typeof d.evidenceExcerpt === "string" ? d.evidenceExcerpt : null,
@@ -163,7 +172,8 @@ export function saveEvaluation(studyId: string, attemptId: string, res: EvalResp
   const created: ReviewItem[] =
     res.result.status === "ok"
       ? res.result.items
-          .filter((i): i is EvalItem & { kind: "gap" | "check" } => i.kind !== "strength")
+          // 함께 보면 좋은 개념은 자동으로 넣지 않는다(사용자가 담을 때만).
+          .filter((i): i is EvalItem & { kind: "check" | "gap" | "unsure" } => i.kind === "check" || i.kind === "gap" || i.kind === "unsure")
           .map((i) => ({
             id: newId(),
             studyId,
@@ -171,6 +181,9 @@ export function saveEvaluation(studyId: string, attemptId: string, res: EvalResp
             attemptId,
             kind: i.kind,
             text: i.text,
+            concept: i.concept,
+            why: i.why,
+            correct: i.correct,
             basis: res.basis,
             evidenceExcerpt: i.evidenceExcerpt,
             needsTextbookCheck: i.needsTextbookCheck,
@@ -181,10 +194,45 @@ export function saveEvaluation(studyId: string, attemptId: string, res: EvalResp
       : [];
 
   const keptItems = items.filter((i) => !(previous.includes(i.evaluationId) && i.status === "pending"));
+  // 다시 확인했을 때, 사용자가 이미 처리한(수용·보류·삭제 등) 항목과 같은 문장은 다시 만들지 않는다.
+  // 다시 받은 문장은 달라질 수 있어 개념 이름으로도 비교한다.
+  const handled = new Set(keptItems.filter((i) => i.attemptId === attemptId).flatMap((i) => [i.text, ...(i.concept ? [conceptKey(i.concept)] : [])]));
+  const fresh = created.filter((i) => !handled.has(i.text) && !(i.concept && handled.has(conceptKey(i.concept))));
+
   return (
     write(EVAL_KEY, [evaluation, ...evals.filter((e) => e.attemptId !== attemptId)]) &&
-    write(ITEM_KEY, [...created, ...keptItems])
+    write(ITEM_KEY, [...fresh, ...keptItems])
   );
+}
+
+const conceptKey = (concept: string) => `#${concept.replace(/\s/g, "").toLowerCase()}`;
+
+/** '함께 보면 좋은 개념'을 사용자가 복습에 담는다. 같은 학습에 같은 개념이 있으면 다시 만들지 않는다. */
+export function addExtension(evaluation: StoredEvaluation, item: EvalItem, now = Date.now()): boolean {
+  const items = parseReviewItems(getReviewItemsSnapshot());
+  const key = conceptKey(item.concept ?? item.text);
+  const same = items.find((i) => i.studyId === evaluation.studyId && i.kind === "extend" && conceptKey(i.concept ?? i.text) === key);
+  if (same) return same.status === "deleted" ? updateReviewItem(same.id, { status: "accepted" }, now) : true;
+  return write(ITEM_KEY, [
+    {
+      id: newId(),
+      studyId: evaluation.studyId,
+      evaluationId: evaluation.id,
+      attemptId: evaluation.attemptId,
+      kind: "extend",
+      text: item.text,
+      concept: item.concept,
+      why: item.why,
+      correct: item.correct,
+      basis: item.outsideMaterial ? "general" : evaluation.basis,
+      evidenceExcerpt: item.evidenceExcerpt,
+      needsTextbookCheck: false,
+      status: "accepted",
+      createdAt: now,
+      updatedAt: now,
+    } satisfies ReviewItem,
+    ...items,
+  ]);
 }
 
 /** 검토 항목의 상태(와 필요하면 문구)를 바꾼다. 수정한 항목은 `edited`. */
