@@ -5,7 +5,7 @@ import { CharacterCount, Placeholder } from "@tiptap/extensions";
 import { EditorContent, useEditor, useEditorState, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Image from "next/image";
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 export type RichTextChange = {
   /** 서식을 포함한 문서(저장용) */
@@ -86,6 +86,7 @@ export function RichTextEditor({
   placeholder,
   onChange,
   footer,
+  readOnly = false,
 }: {
   initialDoc: JSONContent | null;
   maxChars: number;
@@ -93,6 +94,7 @@ export function RichTextEditor({
   onChange: (change: RichTextChange) => void;
   /** 입력 영역 아래에 붙는 안내 줄 */
   footer?: ReactNode;
+  readOnly?: boolean;
 }) {
   const editorRef = useRef<Editor | null>(null);
   const [overflowed, setOverflowed] = useState(false);
@@ -144,6 +146,11 @@ export function RichTextEditor({
     selector: ({ editor: e }) => (e ? COMMANDS.map((c) => c.active(e)) : COMMANDS.map(() => false)),
   });
 
+  useEffect(() => {
+    // 두 번째 인자 false: 잠금을 바꿀 때 onUpdate 를 부르지 않는다.
+    editor?.setEditable(!readOnly, false);
+  }, [editor, readOnly]);
+
   if (!editor) return null;
 
   return (
@@ -157,6 +164,7 @@ export function RichTextEditor({
             aria-label={c.label}
             title={c.title}
             aria-pressed={activeStates[i]}
+            disabled={readOnly}
             // 눌러도 에디터의 선택이 풀리지 않게 한다.
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => c.run(editor)}

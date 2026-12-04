@@ -48,6 +48,7 @@ function findNextQuestion(study: Study, next: string | null): string | undefined
 function ReviewEditor({ study, nextQuestion }: { study: Study; nextQuestion: string | undefined }) {
   const router = useRouter();
   const [done, setDone] = useState(false);
+  const [asking, setAsking] = useState(false);
   const last = lastAttempt(study);
   const schedule = study.schedule;
   const active = schedule?.status === "active";
@@ -80,15 +81,26 @@ function ReviewEditor({ study, nextQuestion }: { study: Study; nextQuestion: str
         tag={tag}
         completeLabel="복습 완료"
         completeHint={hint}
+        saved={done}
+        onAskFeedback={() => setAsking(true)}
         save={(p: AttemptPayload) => saveStudyDraft(study.id, { ...p, question: nextQuestion })}
         complete={(p: AttemptPayload) => {
           if (!completeReview(study.id, { ...p, question: nextQuestion })) return false;
           setDone(true);
+          setAsking(true);
           return true;
         }}
       />
-      {done && (
-        <FeedbackRequestModal studyId={study.id} onLater={() => router.push("/topics")} onDone={() => router.push(`/feedback?study=${study.id}`)} />
+      {done && asking && (
+        <FeedbackRequestModal
+          studyId={study.id}
+          onClose={() => setAsking(false)}
+          onLater={() => router.push("/topics")}
+          onDone={() => {
+            setAsking(false);
+            router.push(`/feedback?study=${study.id}`);
+          }}
+        />
       )}
     </>
   );

@@ -43,6 +43,9 @@ export type AttemptEditorProps = {
   save: (payload: AttemptPayload) => boolean;
   /** 작성 완료. 성공 여부를 돌려준다(이동은 호출한 쪽이 한다). */
   complete: (payload: AttemptPayload) => boolean;
+  /** 이미 저장한 시도. 편집을 잠그고, 완료 버튼 대신 피드백 요청 팝업을 다시 여는 버튼을 보여준다. */
+  saved?: boolean;
+  onAskFeedback?: () => void;
 };
 
 export default function AttemptEditor({
@@ -60,6 +63,8 @@ export default function AttemptEditor({
   completeHint,
   save,
   complete,
+  saved = false,
+  onAskFeedback,
 }: AttemptEditorProps) {
   const isMaterial = mode === "material";
 
@@ -115,6 +120,8 @@ export default function AttemptEditor({
 
   /** 입력이 바뀌면 '저장 중'으로 표시하고, 입력이 잠시 멈추면 저장한다. */
   function markDirty() {
+    // 저장을 마친 뒤의 변화(자료 열람 등)로 초안이 다시 생기지 않게 한다.
+    if (saved) return;
     setStatus("saving");
     setRev((r) => r + 1);
   }
@@ -180,7 +187,7 @@ export default function AttemptEditor({
 
   const basisLabel = isMaterial ? "내 자료 기반" : "AI 지식 기반";
   const chip = "shrink-0 rounded-full bg-brand-50 px-2 py-1 text-[11px] font-medium leading-4 text-brand-900";
-  const statusLabel = status === "saved" ? "이 기기에 자동 저장됨" : status === "saving" ? "저장 중…" : "저장하지 못했어요";
+  const statusLabel = saved ? "저장 완료" : status === "saved" ? "이 기기에 자동 저장됨" : status === "saving" ? "저장 중…" : "저장하지 못했어요";
   const count = `${answer.length.toLocaleString()} / ${ANSWER_MAX_CHARS.toLocaleString()}자`;
   const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
 
@@ -257,13 +264,14 @@ export default function AttemptEditor({
           <div role="tabpanel" id="panel-draw" aria-labelledby="tab-draw" hidden={tab !== "draw"}>
             {drawOpened && (
               <div className="h-[calc(100dvh-220px)] min-h-[440px] max-h-[900px] scroll-mb-24 overflow-hidden">
-                <ExcalidrawCanvas initial={canvasInitial} onSceneChange={onSceneChange} />
+                <ExcalidrawCanvas readOnly={saved} initial={canvasInitial} onSceneChange={onSceneChange} />
               </div>
             )}
           </div>
 
           <div role="tabpanel" id="panel-text" aria-labelledby="tab-text" hidden={tab !== "text"}>
             <RichTextEditor
+              readOnly={saved}
               initialDoc={initialDoc}
               maxChars={ANSWER_MAX_CHARS}
               placeholder="기억나는 내용을 내 말로 적어 보세요"
@@ -318,7 +326,7 @@ export default function AttemptEditor({
                 </>
               )}
               <p className="text-[11px] leading-4 text-muted">
-                {materialOpened ? "이번 시도에서 자료를 열어 봤다고 기록돼요." : "자료를 열면 열람 여부가 시도 기록에 표시돼요."}
+                {saved ? "저장한 뒤의 열람은 기록하지 않아요." : materialOpened ? "이번 시도에서 자료를 열어 봤다고 기록돼요." : "자료를 열면 열람 여부가 시도 기록에 표시돼요."}
               </p>
             </section>
           )}
@@ -359,7 +367,7 @@ export default function AttemptEditor({
                 </>
               )}
               <p className="text-[11px] leading-4 text-muted">
-                {previousOpened ? "이번 시도에서 이전 답을 열어 봤다고 기록돼요." : "이전 답을 열면 열람 여부가 시도 기록에 표시돼요."}
+                {saved ? "저장한 뒤의 열람은 기록하지 않아요." : previousOpened ? "이번 시도에서 이전 답을 열어 봤다고 기록돼요." : "이전 답을 열면 열람 여부가 시도 기록에 표시돼요."}
               </p>
             </section>
           )}
@@ -378,19 +386,21 @@ export default function AttemptEditor({
               </p>
             ) : (
               <>
-                <p className="text-muted md:text-ink">{canComplete ? completeHint : "글이나 그림을 하나라도 남기면 완료할 수 있어요."}</p>
+                <p className="text-muted md:text-ink">
+                  {saved ? "저장했어요. 저장한 답은 고칠 수 없어요." : canComplete ? completeHint : "글이나 그림을 하나라도 남기면 완료할 수 있어요."}
+                </p>
                 <p className="hidden text-muted md:block">{isMaterial && "내 자료를 기준으로 확인해요. "}복습 간격은 홈에서 바꿀 수 있어요.</p>
               </>
             )}
           </div>
           <button
             type="button"
-            onClick={onComplete}
-            disabled={!canComplete || completing}
+            onClick={saved ? onAskFeedback : onComplete}
+            disabled={!saved && (!canComplete || completing)}
             className={`flex shrink-0 items-center justify-center gap-1 rounded-full bg-brand px-8 py-2 text-[14px] font-semibold leading-5 text-white hover:bg-brand-900 disabled:cursor-not-allowed disabled:opacity-40 ${focusRing}`}
           >
             <Image src="/write/done-16.svg" alt="" width={16} height={16} />
-            {completing ? "저장하는 중…" : completeLabel}
+            {saved ? "AI 피드백 받기" : completing ? "저장하는 중…" : completeLabel}
           </button>
         </div>
       </div>
