@@ -14,9 +14,10 @@ export type SceneChange = SceneSnapshot;
 type Props = {
   initial: SceneSnapshot | null;
   onSceneChange: (scene: SceneChange) => void;
+  readOnly?: boolean;
 };
 
-export default function ExcalidrawCanvas({ initial, onSceneChange }: Props) {
+export default function ExcalidrawCanvas({ initial, onSceneChange, readOnly = false }: Props) {
   const initialData = initial
     ? ({
         elements: initial.elements,
@@ -29,6 +30,7 @@ export default function ExcalidrawCanvas({ initial, onSceneChange }: Props) {
   return (
     <Excalidraw
       langCode="ko-KR"
+      viewModeEnabled={readOnly}
       initialData={initialData}
       UIOptions={{
         canvasActions: {

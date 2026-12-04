@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { EvaluatingView } from "@/features/evaluation/components/EvaluatingView";
 import {
   getEvalRequestsSnapshot,
@@ -32,7 +32,19 @@ const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-
  * 저장한 시도를 AI 에게 확인받을지 묻는 팝업(PC 는 가운데, 모바일은 아래 시트).
  * 평가는 사용자가 버튼을 눌러야만 요청하고, 보내는 내용을 먼저 보여 준다.
  */
-export function FeedbackRequestModal({ studyId, onLater, onDone }: { studyId: string; onLater: () => void; onDone?: () => void }) {
+export function FeedbackRequestModal({
+  studyId,
+  onClose,
+  onLater,
+  onDone,
+}: {
+  studyId: string;
+  /** X·Esc: 팝업만 닫는다. */
+  onClose: () => void;
+  /** '나중에 하기': 호출한 쪽이 화면을 옮긴다. */
+  onLater: () => void;
+  onDone?: () => void;
+}) {
   const raw = useSyncExternalStore(subscribeStudies, getStudiesSnapshot, getServerStudiesSnapshot);
   const today = useSyncExternalStore(subscribeToday, getTodaySnapshot, getServerTodaySnapshot);
   const study = useMemo(() => parseStudies(raw).find((s) => s.id === studyId) ?? null, [raw, studyId]);
@@ -54,9 +66,12 @@ export function FeedbackRequestModal({ studyId, onLater, onDone }: { studyId: st
   }, []);
   const ready = study !== null && attempt !== null && today !== 0;
 
-  useEffect(() => {
+  // 다른 화면으로 가면 Next 는 이 화면을 없애지 않고 숨겨 둔다(Cache Components 의 Activity).
+  // 모달을 연 채 숨기면 보이지 않는 팝업이 새 화면의 클릭을 모두 막으므로, 숨길 때 닫는다.
+  useLayoutEffect(() => {
     const d = ref.current;
     if (ready && d && !d.open) d.showModal();
+    return () => d?.close();
   }, [ready]);
 
   if (!study || !attempt || today === 0) return null;
@@ -79,7 +94,7 @@ export function FeedbackRequestModal({ studyId, onLater, onDone }: { studyId: st
       // 확인하는 중에는 Esc 로 닫지 않는다(나가려면 아래 버튼을 누른다).
       onCancel={(e) => {
         e.preventDefault();
-        if (!loading) onLater();
+        if (!loading) onClose();
       }}
       className="m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto break-keep rounded-t-2xl border border-line bg-white p-0 text-ink shadow-[0_25px_50px_-12px_rgba(0,0,0,0.25)] backdrop:bg-[rgba(232,229,240,0.75)] md:m-auto md:max-w-[512px] md:rounded-2xl"
     >
@@ -103,7 +118,7 @@ export function FeedbackRequestModal({ studyId, onLater, onDone }: { studyId: st
                 <p className="truncate text-[16px] font-semibold leading-[22px]">{study.title}</p>
               </div>
             </div>
-            <button type="button" onClick={onLater} aria-label="닫기" className={`grid size-8 shrink-0 place-items-center rounded-xl hover:bg-white ${focusRing}`}>
+            <button type="button" onClick={onClose} aria-label="닫기" className={`grid size-8 shrink-0 place-items-center rounded-xl hover:bg-white ${focusRing}`}>
               <Image src="/feedback/close-16.svg" alt="" width={16} height={16} />
             </button>
           </div>

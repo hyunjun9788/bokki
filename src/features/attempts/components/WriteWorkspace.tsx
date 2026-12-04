@@ -37,6 +37,7 @@ export default function WriteWorkspace() {
 function NewStudyEditor({ topic, question }: { topic: TopicDraft; question: QuestionDraft }) {
   const router = useRouter();
   const [savedId, setSavedId] = useState<string | null>(null);
+  const [asking, setAsking] = useState(false);
   const [restored] = useState(() => loadAttemptDraft(topic.savedAt, question.savedAt));
 
   return (
@@ -47,8 +48,10 @@ function NewStudyEditor({ topic, question }: { topic: TopicDraft; question: Ques
         materialText={topic.materialText}
         question={question}
         initial={restored}
-        backHref="/topics/new/questions"
-        backLabel="질문 다시 고르기"
+        backHref={savedId ? "/topics" : "/topics/new/questions"}
+        backLabel={savedId ? "내 학습으로" : "질문 다시 고르기"}
+        saved={savedId !== null}
+        onAskFeedback={() => setAsking(true)}
         step={2}
         completeLabel="작성 완료하고 복습 예약"
         completeHint={`완료하면 AI 확인을 받을지 묻고, ${INTERVAL_DAYS[0]}일 뒤 복습이 예약돼요.`}
@@ -72,11 +75,20 @@ function NewStudyEditor({ topic, question }: { topic: TopicDraft; question: Ques
           clearQuestionDraft();
           clearTopicDraft();
           setSavedId(studyId);
+          setAsking(true);
           return true;
         }}
       />
-      {savedId && (
-        <FeedbackRequestModal studyId={savedId} onLater={() => router.push("/topics")} onDone={() => router.push(`/feedback?study=${savedId}`)} />
+      {savedId && asking && (
+        <FeedbackRequestModal
+          studyId={savedId}
+          onClose={() => setAsking(false)}
+          onLater={() => router.push("/topics")}
+          onDone={() => {
+            setAsking(false);
+            router.push(`/feedback?study=${savedId}`);
+          }}
+        />
       )}
     </>
   );

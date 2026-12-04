@@ -117,6 +117,8 @@ export function FeedbackView({ studyId }: { studyId: string | null }) {
   const requests = useSyncExternalStore(subscribeEvalRequests, getEvalRequestsSnapshot, getServerEvalRequestsSnapshot);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  // X 로 팝업을 닫은 시도. 다른 시도를 보면 팝업이 다시 뜬다.
+  const [closedFor, setClosedFor] = useState<string | null>(null);
 
   if (today === 0) return <p className="px-4 py-8 text-[14px] leading-5 text-muted">불러오는 중이에요…</p>;
   if (!study || !attempt) {
@@ -178,6 +180,14 @@ export function FeedbackView({ studyId }: { studyId: string | null }) {
 
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] lg:gap-8">
           <div className="flex min-w-0 flex-col gap-6 md:gap-8">
+            {!evaluation && closedFor === attempt.id && (
+              <section className="flex flex-col items-start gap-3 rounded-2xl border border-line bg-white p-5">
+                <p className="text-[13px] leading-5 text-muted">아직 AI 확인을 받지 않았어요.</p>
+                <button type="button" onClick={() => setClosedFor(null)} className={retryClass}>
+                  AI 피드백 받기
+                </button>
+              </section>
+            )}
             {evaluation && result && (
               <>
                 {isMockModel(evaluation.modelId) && (
@@ -342,7 +352,9 @@ export function FeedbackView({ studyId }: { studyId: string | null }) {
       </div>
 
       {/* 아직 확인받지 않은 시도는 팝업에서 요청한다. 결과가 저장되면 팝업이 사라지고 이 화면에 보인다. */}
-      {!evaluation && <FeedbackRequestModal studyId={study.id} onLater={() => router.push("/topics")} />}
+      {!evaluation && closedFor !== attempt.id && (
+        <FeedbackRequestModal studyId={study.id} onClose={() => setClosedFor(attempt.id)} onLater={() => router.push("/topics")} />
+      )}
 
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white px-4 pb-[max(8px,env(safe-area-inset-bottom))] pt-2 md:hidden">
         <RetryLink studyId={study.id} />
