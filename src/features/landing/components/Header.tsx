@@ -1,12 +1,11 @@
 import Link from "next/link";
-import { ctaLinkProps } from "./cta";
 import { Icon } from "./ui";
 
 const NAV = [
-  { href: "#report", label: "복습 보고서" },
-  { href: "#source", label: "근거 대조" },
-  { href: "#spaced", label: "간격 복습" },
-  { href: "#principle", label: "학습 원리" },
+  { href: "/#report", label: "복습 보고서" },
+  { href: "/#source", label: "근거 대조" },
+  { href: "/#spaced", label: "간격 복습" },
+  { href: "/#principle", label: "학습 원리" },
 ];
 
 export function Header() {
@@ -29,18 +28,12 @@ export function Header() {
         </nav>
 
         <div className="flex items-center gap-2">
-          <a
-            href="#hero-demo"
-            className="hidden px-2 py-1 text-[12px] font-semibold leading-4 tracking-[0.2px] text-muted hover:text-ink md:block"
+          <Link
+            href="/login"
+            className="rounded-full border border-brand bg-brand px-4 py-1 text-[12px] font-semibold leading-4 tracking-[0.2px] text-white hover:bg-brand-900"
           >
-            예시 보기
-          </a>
-          <a
-            {...ctaLinkProps()}
-            className="rounded-full bg-brand px-4 py-1 text-[12px] font-semibold leading-4 tracking-[0.2px] text-white hover:bg-brand-900"
-          >
-            테스트 신청
-          </a>
+            보끼와 함께 시작하기
+          </Link>
         </div>
       </div>
     </header>
