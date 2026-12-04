@@ -1,5 +1,14 @@
 import { NextResponse } from "next/server";
-import { EVAL_ANSWER_MAX_CHARS, EVAL_MATERIAL_MAX_CHARS, type EvalBasis, type EvalRequest } from "@/features/evaluation/types";
+import {
+  EVAL_ANSWER_MAX_CHARS,
+  EVAL_DRAWING_CORRECTION_MAX_CHARS,
+  EVAL_DRAWING_PNG_MAX_CHARS,
+  EVAL_DRAWING_STRUCTURE_MAX_CHARS,
+  EVAL_MATERIAL_MAX_CHARS,
+  type EvalBasis,
+  type EvalDrawing,
+  type EvalRequest,
+} from "@/features/evaluation/types";
 import { runEvaluation } from "@/server/ai/evaluate-service";
 import { finish, readIp, readSession } from "@/server/ai/request-context";
 import { getRuntime } from "@/server/ai/runtime";
@@ -7,7 +16,7 @@ import { getRuntime } from "@/server/ai/runtime";
 /**
  * 평가 요청(기획서 5.3). 입력 검증 → 모드 확인 → [호출 제한 → 평가기 → 결과 형식·근거 검사 → 비용 기록] → 응답.
  *
- * - 답안·자료 원문, API 키는 로그에 남기지 않는다(CLAUDE.md: 이벤트 로그에 원문·개인정보 금지).
+ * - 답안·자료 원문, 그림, API 키는 로그에 남기지 않는다(CLAUDE.md: 이벤트 로그에 원문·개인정보 금지).
  * - 평가기는 환경변수로 고른다(EVAL_PROVIDER / EVAL_MODEL, .env.example). 키가 없으면 연습용 모의 평가기.
  * - 로그인·DB 연결 전이라 호출 제한은 세션 쿠키 + IP 로 센다. 결과 저장은 브라우저가 한다.
  */
@@ -38,7 +47,19 @@ export async function POST(request: Request) {
     materialText: basis === "material" ? str(b.materialText).trim() : "",
   };
   if (!req.title) return bad("주제가 필요해요.");
-  if (!req.answerText) return bad("평가할 답안이 비어 있어요.");
+  if (b.drawing !== undefined && b.drawing !== null) {
+    const d = b.drawing as Record<string, unknown>;
+    const drawing: EvalDrawing = {
+      png: str(d.png),
+      structure: str(d.structure).slice(0, EVAL_DRAWING_STRUCTURE_MAX_CHARS),
+      correction: str(d.correction).trim().slice(0, EVAL_DRAWING_CORRECTION_MAX_CHARS),
+    };
+    if (drawing.png.length > EVAL_DRAWING_PNG_MAX_CHARS) return bad("그림이 너무 커요. 일부를 지우고 다시 시도해 주세요.", 413);
+    // PNG 파일 머리글(base64)인지 확인한다.
+    if (!/^iVBORw0KGgo[A-Za-z0-9+/]+={0,2}$/.test(drawing.png)) return bad("그림 형식이 올바르지 않아요.");
+    req.drawing = drawing;
+  }
+  if (!req.answerText && !req.drawing) return bad("평가할 답안이 비어 있어요.");
   if (req.answerText.length > EVAL_ANSWER_MAX_CHARS) return bad(`답안은 ${EVAL_ANSWER_MAX_CHARS.toLocaleString()}자까지 평가할 수 있어요.`, 413);
   if (req.materialText.length > EVAL_MATERIAL_MAX_CHARS) return bad(`자료는 ${EVAL_MATERIAL_MAX_CHARS.toLocaleString()}자까지 평가에 쓸 수 있어요.`, 413);
   if (basis === "material" && !req.materialText) return bad("내 자료 기준 평가에는 자료가 필요해요.");

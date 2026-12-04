@@ -40,6 +40,9 @@ const clip = (s: string, n = 160) => (s.length > n ? `${s.slice(0, n).trim()}…
 
 export async function mockEvaluate(req: EvalRequest): Promise<unknown> {
   const answer = req.answerText.trim();
+  if (req.drawing && answer.length < EVAL_MIN_ANSWER_CHARS) {
+    return { status: "withheld", reason: "연습용 모의 평가는 그림을 읽지 못해 판단을 보류해요.", drawingReading: { elements: [], unclear: [] } };
+  }
   if (answer.length < EVAL_MIN_ANSWER_CHARS) {
     return { status: "withheld", reason: `답안이 ${EVAL_MIN_ANSWER_CHARS}자보다 짧아 판단을 보류해요. 조금 더 써 보고 다시 요청해 주세요.` };
   }

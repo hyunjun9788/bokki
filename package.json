@@ -10,6 +10,8 @@
     "start": "next start",
     "lint": "eslint",
     "eval:test": "node --experimental-transform-types --disable-warning=ExperimentalWarning --test scripts/eval/units.test.ts --disable-warning=MODULE_TYPELESS_PACKAGE_JSON",
+    "eval:quality": "node --env-file=.env.local --experimental-transform-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/eval/quality.ts",
+    "eval:heldout": "node --env-file=.env.local --experimental-transform-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/eval/heldout.ts",
     "eval:compare": "node --env-file=.env.local --experimental-transform-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/eval/compare.ts"
   },
   "dependencies": {

@@ -27,6 +27,8 @@ export type UsageEvent = {
   /** 입력 크기(글자 수)만 — 내용 아님 */
   answerChars: number;
   materialChars: number;
+  /** 그림을 함께 보냈는지(그림 내용은 기록하지 않는다) */
+  hasDrawing?: boolean;
 };
 
 export async function recordUsage(event: UsageEvent, file: string): Promise<void> {
