@@ -1,4 +1,3 @@
-import type { questionSource } from "@/server/db/schema";
 import type { TopicDraft } from "@/features/topics/topic-draft";
 import type { QuestionRequest, QuestionResponse } from "@/features/questions/api-types";
 
@@ -10,7 +9,8 @@ import type { QuestionRequest, QuestionResponse } from "@/features/questions/api
  *  - 자료 없음: 주제·범위를 기준으로 2~3개의 개방형 질문. 'AI 일반 지식 기반'으로 표시하고,
  *    사용자가 읽은 책의 범위나 표현을 안다고 가정하지 않는다.
  */
-export type QuestionSource = (typeof questionSource.enumValues)[number];
+/** DB question_source(backend V1__init.sql)와 동일 */
+export type QuestionSource = "ai_material" | "ai_general" | "user" | "none";
 
 export type SuggestedQuestion = {
   id: string;
