@@ -218,6 +218,23 @@ describe("prompt 주입 방어", () => {
       assert.equal(r.items[0].needsTextbookCheck, true);
     }
   });
+  it("발췌를 빠뜨린 칭찬은 자료에서 겹치는 문장을 근거로 붙여 보류하지 않는다", () => {
+    const req: EvalRequest = { ...matReq, answerText: "명반응은 틸라코이드 막에서 일어나요." };
+    const r = validateEvaluation({ status: "ok", items: [{ kind: "strength", concept: "명반응의 장소", text: "명반응이 틸라코이드 막에서 일어난다는 점을 정확히 설명했어요.", evidenceExcerpt: "" }], nextQuestions: [] }, req);
+    assert.equal(r.status, "ok");
+    if (r.status === "ok") assert.equal(r.items[0].evidenceExcerpt, "명반응은 엽록체의 틸라코이드 막에서 일어난다.");
+  });
+  it("발췌를 빠뜨린 지적은 바른 설명과 겹치는 자료 문장을 근거로 붙인다", () => {
+    const r = validateEvaluation({ status: "ok", items: [{ kind: "check", target: "미토콘드리아", concept: "암반응 장소", text: "암반응 장소를 다시 확인해 보세요.", why: "장소가 다릅니다.", correct: "암반응(캘빈 회로)은 스트로마에서 포도당을 만듭니다.", evidenceExcerpt: "" }], nextQuestions: [] }, matReq);
+    assert.equal(r.status, "ok");
+    if (r.status === "ok") assert.equal(r.items[0].evidenceExcerpt, "암반응(캘빈 회로)은 스트로마에서 포도당을 만든다.");
+  });
+  it("자료와 겹치지 않는 칭찬·지적은 근거를 대신 찾지 않는다", () => {
+    const praise = validateEvaluation({ status: "ok", items: [{ kind: "strength", concept: "세포 호흡", text: "미토콘드리아의 ATP 생성을 잘 설명했어요.", evidenceExcerpt: "" }], nextQuestions: [] }, matReq);
+    assert.equal(praise.status, "withheld");
+    const flag = validateEvaluation({ status: "ok", items: [{ kind: "check", target: "미토콘드리아", concept: "세포 호흡", text: "세포 호흡 장소를 확인하세요.", why: "다릅니다.", correct: "세포 호흡은 미토콘드리아에서 ATP를 만듭니다.", evidenceExcerpt: "" }], nextQuestions: [] }, matReq);
+    assert.equal(flag.status, "withheld");
+  });
   it("점수 같은 알 수 없는 필드는 결과에 실리지 않는다", () => {
     const r = validateEvaluation({ status: "ok", score: 100, items: [{ kind: "strength", text: "좋아요.", evidenceExcerpt: "광합성은 빛에너지를 화학에너지로 바꾸는 과정이다.", score: 9 }], nextQuestions: [] }, matReq);
     assert.ok(!JSON.stringify(r).includes("score"));

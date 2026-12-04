@@ -6,6 +6,7 @@ import { EVAL_MIN_ANSWER_CHARS, type DrawingReading, type EvalItem, type EvalIte
  *
  *  - 자료 기반: 모든 항목에 원문 발췌가 있어야 하고, 그 발췌는 실제로 등록한 자료 안에 있어야 한다.
  *    근거를 확인할 수 없는 항목은 버리고, 하나도 남지 않으면 판단을 보류한다.
+ *    단, 발췌를 빠뜨린 항목은 자료에서 충분히 겹치는 문장을 찾아 근거로 붙인다(matchExcerpt).
  *  - 자료 없음: 발췌를 붙이지 않고, 지적 항목은 직접 확인 권장으로 표시하며 있지 않은 자료를 언급한 문장은 걷어 낸다.
  *  - 이유와 올바른 설명이 없는 오개념 지적은 "확인이 필요한 부분"으로 낮춘다.
  *    사용자가 읽은 책에서 빠졌다고 단정하는 표현은 버린다.
@@ -50,6 +51,35 @@ function grounded(kind: EvalItemKind, target: unknown, req: EvalRequest, reading
   if (t.length < 2) return false;
   const source = kind === "gap" ? req.question : [req.answerText, req.drawing?.structure, req.drawing?.correction, ...(reading?.elements ?? [])].join(" ");
   return loose(source ?? "").includes(t);
+}
+
+/** 글자 두 개씩 끊은 조각(띄어쓰기·문장부호 무시) */
+function bigrams(s: string): Set<string> {
+  const t = loose(s);
+  const out = new Set<string>();
+  for (let i = 0; i < t.length - 1; i++) out.add(t.slice(i, i + 2));
+  return out;
+}
+
+/**
+ * 발췌가 빈 항목에 자료에서 그 항목과 가장 많이 겹치는 문장을 찾아 붙인다.
+ * 모델이 발췌 칸을 가끔(실측 약 20%) 비워 평가 전체가 판단 보류되는 것을 막는다.
+ * 실측(eval-v6): 칭찬은 자료 안 내용이면 0.29 이상, 자료 밖이면 0.04 이하.
+ * 오개념 지적은 바른 설명(correct)으로 찾으며, 모델이 직접 고른 발췌와 30건 중 28건 같았다(나머지는 두 문장 모두 근거).
+ */
+export const EXCERPT_MATCH_MIN = { strength: 0.25, flag: 0.4 } as const;
+export function matchExcerpt(material: string, hint: string, min: number): string | null {
+  const h = bigrams(hint);
+  let best: { sentence: string; score: number } | null = null;
+  for (const sentence of material.split(/(?<=[.!?])\s+/)) {
+    const g = bigrams(sentence);
+    if (g.size < 4) continue;
+    let hit = 0;
+    for (const x of g) if (h.has(x)) hit++;
+    const score = hit / g.size;
+    if (!best || score > best.score) best = { sentence, score };
+  }
+  return best && best.score >= min ? best.sentence : null;
 }
 
 /** 자료 없는 모드에서 있지도 않은 자료를 가리키는 말 */
@@ -137,7 +167,13 @@ function validateItems(raw: unknown, req: EvalRequest, reading: DrawingReading |
     if (kind === "check" && (!why || !correct)) kind = "unsure";
 
     const excerptRaw = typeof d.evidenceExcerpt === "string" ? squash(d.evidenceExcerpt) : "";
-    const excerpt = req.basis === "material" && excerptRaw && material.includes(excerptRaw) ? excerptRaw : null;
+    let excerpt = req.basis === "material" && excerptRaw && material.includes(excerptRaw) ? excerptRaw : null;
+    // 발췌가 비면 자료에서 근거 문장을 찾는다. 칭찬과 오개념 지적만 대상이며, 오개념은 바른 설명과 겹치는 문장만 더 엄격하게 인정한다.
+    // 보완(gap)은 구제하지 않는다: 구제하면 질문 범위 밖의 까다로운 보완 요청이 늘었다(실측 v2 자료 정답 6/6 → 3/6).
+    if (req.basis === "material" && !excerpt) {
+      if (kind === "strength") excerpt = matchExcerpt(material, `${concept} ${text}`, EXCERPT_MATCH_MIN.strength);
+      else if (kind === "check" && correct) excerpt = matchExcerpt(material, `${concept} ${correct}`, EXCERPT_MATCH_MIN.flag);
+    }
     // 자료 기반의 평가 항목은 근거 없이 만들지 않는다. 확장·불확실 항목은 근거가 없을 수 있다.
     if (req.basis === "material" && !excerpt && kind !== "extend" && kind !== "unsure") continue;
 
