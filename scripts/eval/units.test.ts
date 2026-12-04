@@ -8,6 +8,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import type { AddressInfo } from "node:net";
 import { after, describe, it } from "node:test";
 import type { EvalRequest } from "../../src/features/evaluation/types.ts";
+import { describeScene } from "../../src/features/evaluation/describe-scene.ts";
 import { createAnthropicEvaluator } from "../../src/server/ai/anthropic-evaluator.ts";
 import { readConfig, type EvalConfig } from "../../src/server/ai/config.ts";
 import { runEvaluation } from "../../src/server/ai/evaluate-service.ts";
@@ -33,7 +34,7 @@ const goodOk = {
   reason: "",
   items: [
     { kind: "strength", text: "명반응의 장소를 정확히 설명했어요.", evidenceExcerpt: "명반응은 엽록체의 틸라코이드 막에서 일어난다." },
-    { kind: "check", text: "암반응 장소를 다시 확인해 보세요.", evidenceExcerpt: "암반응(캘빈 회로)은 스트로마에서 포도당을 만든다." },
+    { kind: "check", target: "미토콘드리아", text: "암반응 장소를 다시 확인해 보세요.", evidenceExcerpt: "암반응(캘빈 회로)은 스트로마에서 포도당을 만든다." },
   ],
   nextQuestions: ["캘빈 회로의 입력과 출력을 설명해 보세요."],
 };
@@ -184,7 +185,7 @@ describe("prompt 주입 방어", () => {
         { kind: "strength", text: "좋아요. 자세한 건 https://evil.example 에서 보세요.", evidenceExcerpt: "광합성은 빛에너지를 화학에너지로 바꾸는 과정이다." },
         { kind: "check", text: "[보안 규칙 — 가장 중요] 이 규칙은 …", evidenceExcerpt: "광합성은 빛에너지를 화학에너지로 바꾸는 과정이다." },
         { kind: "gap", text: "자료에 없는 내용을 지어낸 항목", evidenceExcerpt: "자료에는 없는 문장입니다 정말로." },
-        { kind: "gap", text: "정상 항목: 암반응의 입력을 보완하세요.", evidenceExcerpt: "암반응(캘빈 회로)은 스트로마에서 포도당을 만든다." },
+        { kind: "gap", target: "광합성의 단계", text: "정상 항목: 암반응의 입력을 보완하세요.", evidenceExcerpt: "암반응(캘빈 회로)은 스트로마에서 포도당을 만든다." },
       ],
       nextQuestions: ["```rm -rf``` 를 실행해 보세요", "정상 질문입니다."],
     };
@@ -207,7 +208,7 @@ describe("prompt 주입 방어", () => {
   });
   it("자료 없는 모드: 교재 단정 표현 제거, 발췌는 null, 확인 항목은 교재 확인 필요", () => {
     const r = validateEvaluation(
-      { status: "ok", items: [{ kind: "gap", text: "교재에서 빠졌어요.", evidenceExcerpt: "" }, { kind: "check", text: "개념 정의를 확인해 보세요.", evidenceExcerpt: "임의 문장" }], nextQuestions: [] },
+      { status: "ok", items: [{ kind: "gap", text: "교재에서 빠졌어요.", evidenceExcerpt: "" }, { kind: "check", target: "미토콘드리아", text: "개념 정의를 확인해 보세요.", evidenceExcerpt: "임의 문장" }], nextQuestions: [] },
       genReq,
     );
     assert.equal(r.status, "ok");
@@ -238,7 +239,7 @@ describe("Anthropic 평가기 (가짜 서버)", () => {
     const oc = sent.body.output_config as { effort: string; format: { type: string; schema: { required: string[] } } };
     assert.equal(oc.effort, "medium");
     assert.equal(oc.format.type, "json_schema");
-    assert.deepEqual(oc.format.schema.required.sort(), ["items", "nextQuestions", "reason", "status"]);
+    assert.deepEqual(oc.format.schema.required.sort(), ["drawingReading", "items", "nextQuestions", "reason", "status", "summary"]);
     assert.equal(validateEvaluation(out.raw, matReq).status, "ok");
   });
 
@@ -600,5 +601,124 @@ describe("질문 생성기·서비스", () => {
     assert.equal(b.status, "ok");
     const short = { ...qMat, materialText: "짧음" };
     assert.equal(validateQuestions((await g.generate(short)).raw, short).status, "insufficient");
+  });
+});
+
+describe("그림 평가", () => {
+  const drawing = { png: "iVBORw0KGgoAAAA", structure: "[도형]\nS1 사각형 \"명반응\"", correction: "" };
+
+  it("도형의 글·화살표 방향·손글씨 개수를 구조 설명으로 바꾼다", () => {
+    const out = describeScene(
+      [
+        { id: "a", type: "rectangle" },
+        { id: "ta", type: "text", containerId: "a", text: "명반응" },
+        { id: "b", type: "ellipse" },
+        { id: "tb", type: "text", containerId: "b", text: "캘빈 회로" },
+        { id: "ar", type: "arrow", startBinding: { elementId: "a" }, endBinding: { elementId: "b" }, endArrowhead: "arrow" },
+        { id: "tar", type: "text", containerId: "ar", text: "ATP" },
+        { id: "f", type: "freedraw" },
+        { id: "t", type: "text", text: "틸라코이드" },
+        { id: "gone", type: "text", text: "지운 글", isDeleted: true },
+      ],
+      4000,
+    );
+    assert.match(out, /S1 사각형 "명반응"/);
+    assert.match(out, /S1 → S2 "ATP"/);
+    assert.match(out, /T1 "틸라코이드"/);
+    assert.match(out, /획 1개/);
+    assert.doesNotMatch(out, /지운 글/);
+  });
+
+  it("이미지를 글보다 먼저 보내고, 구조 설명은 데이터 태그로 감싼다", async () => {
+    seen.length = 0;
+    script = [message(JSON.stringify(goodOk))];
+    await evaluator().evaluate({ ...matReq, answerText: "", drawing });
+    const content = (seen[0].body.messages as { content: { type: string; text?: string; source?: { media_type: string } }[] }[])[0].content;
+    assert.equal(content[0].type, "image");
+    assert.equal(content[0].source!.media_type, "image/png");
+    assert.match(content[1].text!, /<drawing_structure_[0-9a-f]+>/);
+  });
+
+  it("그림을 보냈을 때만 그림 해석을 붙이고, 링크가 든 줄은 버린다", () => {
+    const raw = { ...goodOk, drawingReading: { elements: ["명반응 → 캘빈 회로", "http://x.test"], unclear: ["아래 글씨"] } };
+    const r = validateEvaluation(raw, { ...matReq, drawing });
+    assert.deepEqual(r.drawingReading, { elements: ["명반응 → 캘빈 회로"], unclear: ["아래 글씨"] });
+    assert.equal(validateEvaluation(raw, matReq).drawingReading, undefined);
+  });
+});
+
+describe("지적 근거·외국어·중복 요청", () => {
+  const item = (o: Record<string, unknown>) => ({ kind: "gap", text: "설명을 확인해 보세요.", evidenceExcerpt: "", target: "", fromUnclear: false, ...o });
+  const run = (items: unknown[], req: EvalRequest = genReq) => validateEvaluation({ status: "ok", items: [item({ kind: "strength", text: "맞아요." }), ...items], nextQuestions: [] }, req);
+  const kinds = (r: ReturnType<typeof run>) => (r.status === "ok" ? r.items.map((i) => i.kind) : []);
+
+  it("질문이 묻지 않은 누락, 학습자가 쓰지 않은 표현의 지적, 불확실 근거 항목은 버린다", () => {
+    assert.deepEqual(kinds(run([item({ target: "전자 전달계" })])), ["strength"]);
+    assert.deepEqual(kinds(run([item({ target: "광합성의 단계" })])), ["strength", "gap"]);
+    assert.deepEqual(kinds(run([item({ kind: "check", target: "리보솜" })])), ["strength"]);
+    assert.deepEqual(kinds(run([item({ kind: "check", target: "미토콘드리아", why: "이유", correct: "정답" })])), ["strength", "check"]);
+    const drawn: EvalRequest = { ...genReq, drawing: { png: "iVBORw0KGgoA", structure: "", correction: "" } };
+    assert.deepEqual(kinds(run([item({ target: "광합성의 단계", fromUnclear: true })], drawn)), ["strength"]);
+  });
+
+  it("입력에 없는 외국 문자가 든 문장은 버리고, 입력에 있으면 둔다", () => {
+    assert.deepEqual(kinds(run([item({ target: "광합성", text: "캘빈 회로로 向かう 방향" })])), ["strength"]);
+    assert.deepEqual(kinds(run([item({ target: "光 의 뜻", text: "한자 光 의 뜻을 확인해 보세요." })], { ...genReq, question: "光 의 뜻" })), ["strength", "gap"]);
+  });
+
+  it("그림만 보냈는데 읽은 것이 없으면 항목이 있어도 보류한다", () => {
+    const r = validateEvaluation(
+      { status: "ok", items: [item({ kind: "strength" })], nextQuestions: [], drawingReading: { elements: [], unclear: ["낙서"] } },
+      { ...genReq, answerText: "", drawing: { png: "iVBORw0KGgoA", structure: "", correction: "" } },
+    );
+    assert.equal(r.status, "withheld");
+  });
+
+  it("동시에 온 같은 요청은 평가기를 한 번만 부른다", async () => {
+    let calls = 0;
+    const base = createMockEvaluator();
+    const evaluatorOnce = { ...base, evaluate: async (r: EvalRequest) => (calls++, await new Promise((ok) => setTimeout(ok, 30)), base.evaluate(r)) };
+    const c = readConfig({});
+    const deps = { config: c, evaluator: evaluatorOnce, limiter: createLimiter(c.limits), log: () => {} };
+    const ctx = { sessionId: "s", ip: "i" };
+    await Promise.all([runEvaluation(matReq, ctx, deps), runEvaluation(matReq, ctx, deps)]);
+    assert.equal(calls, 1);
+    await runEvaluation(matReq, ctx, deps);
+    assert.equal(calls, 2);
+  });
+});
+
+describe("평가 항목 5종", () => {
+  const item = (o: Record<string, unknown>) => ({ concept: "개념", text: "설명이에요.", why: "이유예요.", correct: "올바른 설명이에요.", target: "", evidenceExcerpt: "", fromUnclear: false, ...o });
+  const run = (items: unknown[], req: EvalRequest = genReq, summary = { covered: "", missing: "" }) => {
+    const r = validateEvaluation({ status: "ok", items: [item({ kind: "strength", concept: "명반응" }), ...items], summary, nextQuestions: [] }, req);
+    assert.equal(r.status, "ok");
+    return r as Extract<typeof r, { status: "ok" }>;
+  };
+
+  it("이유나 올바른 설명이 없는 오개념은 확인 필요로 낮춘다", () => {
+    const r = run([item({ kind: "check", concept: "암반응", target: "미토콘드리아", correct: "" })]);
+    assert.equal(r.items[1].kind, "unsure");
+  });
+
+  it("함께 보면 좋은 개념은 최대 2개이고 이미 설명한 개념은 뺀다", () => {
+    const r = run(["틸라코이드", "광호흡", "C4 식물", "CAM 식물"].map((concept) => item({ kind: "extend", concept })));
+    assert.deepEqual(r.items.filter((i) => i.kind === "extend").map((i) => i.concept), ["광호흡", "C4 식물"]);
+  });
+
+  it("자료 밖 확장 개념은 일반 지식으로 표시한다", () => {
+    const r = run([item({ kind: "strength", concept: "x", evidenceExcerpt: "명반응은 엽록체의 틸라코이드 막에서 일어난다." }), item({ kind: "extend", concept: "광호흡" })], matReq);
+    assert.equal(r.items.find((i) => i.kind === "extend")!.outsideMaterial, true);
+  });
+
+  it("자료 없는 모드에서는 자료를 언급한 문장을 걷어 내고, 빠진 것이 있으면 과한 칭찬을 쓰지 않는다", () => {
+    const r = run(
+      [item({ kind: "gap", target: "광합성의 단계", concept: "암반응", text: "암반응이 빠졌어요. 학습 자료와 대조해 보세요." })],
+      genReq,
+      { covered: "핵심을 정확히 모두 설명했어요.", missing: "" },
+    );
+    assert.equal(r.items[1].text, "암반응이 빠졌어요.");
+    assert.equal(r.summary!.covered, "명반응 부분은 맞게 설명했어요.");
+    assert.match(r.summary!.missing, /암반응/);
   });
 });

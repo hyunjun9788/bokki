@@ -17,6 +17,8 @@ import type { Usage } from "./pricing.ts";
 export type StructuredCall = {
   system: string;
   user: string;
+  /** 함께 보낼 PNG(base64) */
+  imagePng?: string;
   schema: Record<string, unknown>;
   maxOutputTokens: number;
   effort: EvalEffort;
@@ -67,7 +69,17 @@ export function createStructuredCaller(config: EvalConfig): (call: StructuredCal
             model: config.model,
             max_tokens: call.maxOutputTokens,
             system: call.system,
-            messages: [{ role: "user", content: call.user }],
+            messages: [
+              {
+                role: "user",
+                content: call.imagePng
+                  ? [
+                      { type: "image", source: { type: "base64", media_type: "image/png", data: call.imagePng } },
+                      { type: "text", text: call.user },
+                    ]
+                  : call.user,
+              },
+            ],
             output_config: { effort: call.effort, format: { type: "json_schema", schema: call.schema } },
           },
           { timeout: Math.min(config.timeoutMs, remaining) },

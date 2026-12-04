@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { FlowSteps } from "@/shared/ui/FlowSteps";
 import {
+  addExtension,
   getEvaluationsSnapshot,
   getReviewItemsSnapshot,
   getServerEvaluationSnapshot,
@@ -14,8 +15,14 @@ import {
   subscribeEvaluations,
 } from "@/features/evaluation/evaluation-store";
 import { isMockModel } from "@/features/evaluation/types";
+import { DrawingReadingCard } from "@/features/evaluation/components/DrawingReadingCard";
 import { FeedbackRequestModal } from "@/features/evaluation/components/FeedbackRequestModal";
-import { requestEvaluation } from "@/features/evaluation/eval-requests";
+import {
+  getEvalRequestsSnapshot,
+  getServerEvalRequestsSnapshot,
+  requestEvaluation,
+  subscribeEvalRequests,
+} from "@/features/evaluation/eval-requests";
 import { ScheduleCard } from "@/features/evaluation/components/ScheduleCard";
 import { ReviewItemCard } from "@/features/evaluation/components/ReviewItemCard";
 import {
@@ -49,11 +56,12 @@ function Section({ title, icon, aside, children }: { title: string; icon: string
 const COUNT_TONE = { ok: "bg-ok-bg text-ok-fg", warn: "bg-warn-bg text-warn-fg", brand: "bg-brand-50 text-brand-900" } as const;
 
 /** 항목 수 요약. 점수가 아니라 개수다. */
-function Counts({ strength, gap, check }: { strength: number; gap: number; check: number }) {
+function Counts({ strength, check, gap, unsure }: { strength: number; check: number; gap: number; unsure: number }) {
   const list = [
-    { label: "잘 설명", short: "잘 설명", n: strength, tone: "ok" },
-    { label: "부족한 개념", short: "부족", n: gap, tone: "warn" },
-    { label: "헷갈리는 개념", short: "헷갈림", n: check, tone: "brand" },
+    { label: "잘 이해", short: "이해", n: strength, tone: "ok" },
+    { label: "잘못 이해", short: "오해", n: check, tone: "warn" },
+    { label: "보완", short: "보완", n: gap, tone: "warn" },
+    { label: "확인 필요", short: "확인", n: unsure, tone: "brand" },
   ] as const;
   return (
     <dl className="flex gap-1 md:gap-2">
@@ -106,6 +114,7 @@ export function FeedbackView({ studyId }: { studyId: string | null }) {
   );
 
   const router = useRouter();
+  const requests = useSyncExternalStore(subscribeEvalRequests, getEvalRequestsSnapshot, getServerEvalRequestsSnapshot);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -124,11 +133,11 @@ export function FeedbackView({ studyId }: { studyId: string | null }) {
   const isMaterial = study.mode === "material";
 
   /** 판단 보류 뒤의 다시 확인 */
-  async function request() {
+  async function request(correction = "") {
     if (loading || !study || !attempt) return;
     setLoading(true);
     setError("");
-    setError(await requestEvaluation(study, attempt));
+    setError(await requestEvaluation(study, attempt, correction));
     setLoading(false);
   }
 
@@ -136,6 +145,9 @@ export function FeedbackView({ studyId }: { studyId: string | null }) {
   const strengths = result?.status === "ok" ? result.items.filter((i) => i.kind === "strength") : [];
   const gaps = items.filter((i) => i.kind === "gap");
   const checks = items.filter((i) => i.kind === "check");
+  const unsures = items.filter((i) => i.kind === "unsure");
+  const extensions = result?.status === "ok" ? result.items.filter((i) => i.kind === "extend") : [];
+  const added = parseReviewItems(itemsRaw).filter((i) => i.studyId === study.id && i.kind === "extend" && i.status !== "deleted");
 
   const ok = result?.status === "ok" ? result : null;
   const nextQuestions = ok?.nextQuestions ?? [];
@@ -161,7 +173,7 @@ export function FeedbackView({ studyId }: { studyId: string | null }) {
               <h1 className="text-[22px] font-semibold leading-7 tracking-[-0.15px] text-ink md:text-[28px] md:leading-9 md:tracking-[-0.25px]">{study.title}</h1>
             </div>
           </div>
-          {ok && <Counts strength={strengths.length} gap={gaps.length} check={checks.length} />}
+          {ok && <Counts strength={strengths.length} check={checks.length} gap={gaps.length} unsure={unsures.length} />}
         </section>
 
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] lg:gap-8">
@@ -174,6 +186,17 @@ export function FeedbackView({ studyId }: { studyId: string | null }) {
                   </p>
                 )}
 
+                {result.drawingReading && (
+                  <DrawingReadingCard
+                    key={evaluation.id}
+                    scene={attempt.scene}
+                    reading={result.drawingReading}
+                    busy={loading || requests.some((r) => r.attemptId === attempt.id && r.status === "pending")}
+                    error={error}
+                    onCorrect={request}
+                  />
+                )}
+
                 {result.status === "withheld" ? (
                   <section className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-5">
                     <h2 className="text-[14px] font-semibold leading-5 text-ink">판단을 보류했어요</h2>
@@ -184,15 +207,31 @@ export function FeedbackView({ studyId }: { studyId: string | null }) {
                   {error}
                 </p>
               )}
-              <button type="button" onClick={request} disabled={loading} className={`rounded-full border border-brand bg-white px-4 py-2 text-[12px] font-semibold leading-4 text-brand hover:bg-brand-50 disabled:opacity-50 ${focusRing}`}>
+              <button type="button" onClick={() => request()} disabled={loading} className={`rounded-full border border-brand bg-white px-4 py-2 text-[12px] font-semibold leading-4 text-brand hover:bg-brand-50 disabled:opacity-50 ${focusRing}`}>
                         {loading ? "확인하는 중…" : "다시 확인하기"}
                       </button>
                     </div>
                   </section>
                 ) : (
                   <>
+                    {result.summary && (result.summary.covered || result.summary.missing) && (
+                      <section aria-label="종합 피드백" className="flex flex-col gap-2 rounded-2xl border border-line bg-white p-4 text-[14px] leading-[22px] md:p-6">
+                        {result.summary.covered && (
+                          <p>
+                            <span className="mr-1 font-semibold text-ok-fg">정확히 설명한 범위</span>
+                            {result.summary.covered}
+                          </p>
+                        )}
+                        {result.summary.missing && (
+                          <p>
+                            <span className="mr-1 font-semibold text-warn-fg">더 살펴볼 범위</span>
+                            {result.summary.missing}
+                          </p>
+                        )}
+                      </section>
+                    )}
                     {strengths.length > 0 && (
-                      <Section title="잘 설명한 부분" icon="strength">
+                      <Section title="잘 이해한 부분" icon="strength">
                         <ul className="flex flex-col gap-2">
                           {strengths.map((s, i) => (
                             <li key={i} className="flex flex-col gap-2 rounded-2xl border border-line bg-ok-bg p-4 md:p-6">
@@ -208,8 +247,17 @@ export function FeedbackView({ studyId }: { studyId: string | null }) {
                         </ul>
                       </Section>
                     )}
+                    {checks.length > 0 && (
+                      <Section title={`잘못 이해한 부분 (${checks.length})`} icon="check" aside="직접 확인하고 복습할 내용을 골라 보세요">
+                        <ul className="flex flex-col gap-2 md:gap-4">
+                          {checks.map((i) => (
+                            <ReviewItemCard key={i.id} item={i} />
+                          ))}
+                        </ul>
+                      </Section>
+                    )}
                     {gaps.length > 0 && (
-                      <Section title={`부족한 개념 (${gaps.length})`} icon="gap" aside="직접 확인하고 복습할 내용을 골라 보세요">
+                      <Section title={`보완할 부분 (${gaps.length})`} icon="gap">
                         <ul className="flex flex-col gap-2 md:gap-4">
                           {gaps.map((i) => (
                             <ReviewItemCard key={i.id} item={i} />
@@ -217,12 +265,40 @@ export function FeedbackView({ studyId }: { studyId: string | null }) {
                         </ul>
                       </Section>
                     )}
-                    {checks.length > 0 && (
-                      <Section title={`헷갈리는 개념 (${checks.length})`} icon="check">
+                    {unsures.length > 0 && (
+                      <Section title={`확인이 필요한 부분 (${unsures.length})`} icon="check" aside="AI가 단정하지 않은 내용이에요">
                         <ul className="flex flex-col gap-2 md:gap-4">
-                          {checks.map((i) => (
+                          {unsures.map((i) => (
                             <ReviewItemCard key={i.id} item={i} />
                           ))}
+                        </ul>
+                      </Section>
+                    )}
+                    {extensions.length > 0 && (
+                      <Section title="함께 보면 좋은 개념" icon="strength" aside="답에 꼭 필요한 내용은 아니에요">
+                        <ul className="flex flex-col gap-2">
+                          {extensions.map((x, i) => {
+                            const saved = added.some((a) => (a.concept ?? a.text) === (x.concept ?? x.text));
+                            return (
+                              <li key={i} className="flex flex-col gap-2 rounded-2xl border border-line bg-white p-4 md:p-6">
+                                {x.concept && <p className="text-[14px] font-semibold leading-5 text-ink">{x.concept}</p>}
+                                <p className="text-[14px] leading-[22px] text-ink">{x.correct ?? x.text}</p>
+                                {x.why && <p className="text-[12px] leading-[18px] text-muted">{x.why}</p>}
+                                {x.outsideMaterial && (
+                                  <p className="self-start rounded-full bg-chip px-2 py-1 text-[11px] font-medium leading-4 text-muted">등록한 자료 밖 · AI 일반 지식</p>
+                                )}
+                                {x.evidenceExcerpt && <blockquote className="rounded-xl bg-surface px-3 py-2 text-[12px] leading-[18px]">{x.evidenceExcerpt}</blockquote>}
+                                <button
+                                  type="button"
+                                  disabled={saved}
+                                  onClick={() => evaluation && addExtension(evaluation, x)}
+                                  className={`self-end rounded-full border border-brand px-4 py-2 text-[12px] font-semibold leading-4 text-brand hover:bg-brand-50 disabled:border-line disabled:text-muted ${focusRing}`}
+                                >
+                                  {saved ? "✓ 복습에 추가됨" : "복습에 추가"}
+                                </button>
+                              </li>
+                            );
+                          })}
                         </ul>
                       </Section>
                     )}

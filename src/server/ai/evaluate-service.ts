@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { EVAL_MIN_ANSWER_CHARS, type EvalRequest, type EvalResponse } from "../../features/evaluation/types.ts";
 import type { EvalConfig } from "./config.ts";
 import { EvaluatorError, type Evaluator } from "./evaluator.ts";
@@ -21,14 +22,33 @@ export type ServiceDeps = {
 
 export type ServiceResult = { status: 200; body: EvalResponse } | { status: 429 | 502 | 503 | 504; body: { error: string }; retryAfterSec?: number };
 
+/** 그림 한 장의 입력 토큰 상한 어림(긴 변 1568px 기준). 기록은 실제 사용량으로 한다. */
+const IMAGE_MAX_TOKENS = 4000;
+
 /** 호출 전 예산 확인용 최악 비용 어림(입력은 글자 수로 어림, 출력은 최대 토큰). */
 function worstCaseKrw(req: EvalRequest, config: EvalConfig, evaluator: Evaluator): number {
   if (evaluator.provider === "mock") return 0;
-  const chars = req.answerText.length + req.materialText.length + req.question.length + req.title.length + 2500;
-  return estimateCostKrw(evaluator.modelId, { inputTokens: roughTokens(chars), outputTokens: config.maxOutputTokens }, config.usdKrw) * config.maxAttempts;
+  const chars = (req.drawing ? req.drawing.structure.length + req.drawing.correction.length : 0) + req.answerText.length + req.materialText.length + req.question.length + req.title.length + 2500;
+  return estimateCostKrw(evaluator.modelId, { inputTokens: roughTokens(chars) + (req.drawing ? IMAGE_MAX_TOKENS : 0), outputTokens: config.maxOutputTokens }, config.usdKrw) * config.maxAttempts;
 }
 
-export async function runEvaluation(req: EvalRequest, ctx: { sessionId: string; ip: string }, deps: ServiceDeps): Promise<ServiceResult> {
+const inflight = new WeakMap<Limiter, Map<string, Promise<ServiceResult>>>();
+
+/** 같은 세션의 똑같은 요청이 처리 중이면(두 탭, 새로고침, 두 번 누름) 모델을 다시 부르지 않고 결과를 함께 받는다. */
+export function runEvaluation(req: EvalRequest, ctx: { sessionId: string; ip: string }, deps: ServiceDeps): Promise<ServiceResult> {
+  const running = inflight.get(deps.limiter) ?? new Map<string, Promise<ServiceResult>>();
+  inflight.set(deps.limiter, running);
+  // 원문을 키로 남기지 않도록 해시를 쓴다.
+  const key = createHash("sha256").update(JSON.stringify([ctx.sessionId, req])).digest("hex");
+  let task = running.get(key);
+  if (!task) {
+    task = evaluateOnce(req, ctx, deps).finally(() => running.delete(key));
+    running.set(key, task);
+  }
+  return task;
+}
+
+async function evaluateOnce(req: EvalRequest, ctx: { sessionId: string; ip: string }, deps: ServiceDeps): Promise<ServiceResult> {
   const { config, evaluator, limiter } = deps;
   const now = deps.now ?? Date.now;
   const log = deps.log ?? ((e: UsageEvent) => recordUsage(e, config.usageLogFile));
@@ -39,6 +59,7 @@ export async function runEvaluation(req: EvalRequest, ctx: { sessionId: string; 
     promptVersion: evaluator.promptVersion,
     answerChars: req.answerText.length,
     materialChars: req.materialText.length,
+    hasDrawing: !!req.drawing,
   };
   const event = (e: Partial<UsageEvent> & Pick<UsageEvent, "outcome">): UsageEvent => ({
     at: new Date(now()).toISOString(),
@@ -54,7 +75,7 @@ export async function runEvaluation(req: EvalRequest, ctx: { sessionId: string; 
   });
 
   // 너무 짧은 답안은 모델을 부르지 않고(비용 0) 바로 판단을 보류한다.
-  if (req.answerText.length < EVAL_MIN_ANSWER_CHARS) {
+  if (!req.drawing && req.answerText.length < EVAL_MIN_ANSWER_CHARS) {
     const reason = `답안이 너무 짧아(${EVAL_MIN_ANSWER_CHARS}자 미만) 판단을 보류해요. 기억나는 내용을 조금 더 써서 다시 시도해 보세요.`;
     await log(event({ outcome: "withheld", code: "too_short" }));
     return { status: 200, body: { basis: req.basis, modelId: evaluator.modelId, promptVersion: evaluator.promptVersion, result: { status: "withheld", reason } } };

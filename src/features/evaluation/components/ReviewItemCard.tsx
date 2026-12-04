@@ -13,7 +13,7 @@ export const STATUS_LABEL: Record<ReviewStatus, string> = {
   deleted: "제외됨",
 };
 
-const KIND_LABEL = { gap: "부족한 개념", check: "헷갈리는 개념" } as const;
+const KIND_LABEL = { check: "잘못 이해한 부분", gap: "보완할 부분", unsure: "확인이 필요한 부분", extend: "함께 보면 좋은 개념" } as const;
 
 const act = "border px-2 py-2 text-[12px] font-semibold leading-4";
 
@@ -43,12 +43,12 @@ export function ReviewItemCard({ item, studyTitle }: { item: ReviewItem; studyTi
           </>
         ) : (
           !item.needsTextbookCheck && (
-            <span className={`rounded-full px-2 py-1 text-[11px] font-medium leading-4 ${item.kind === "gap" ? "bg-warn-bg text-warn-fg" : "bg-brand-50 text-brand-900"}`}>
+            <span className={`rounded-full px-2 py-1 text-[11px] font-medium leading-4 ${item.kind === "check" || item.kind === "gap" ? "bg-warn-bg text-warn-fg" : "bg-brand-50 text-brand-900"}`}>
               {KIND_LABEL[item.kind]}
             </span>
           )
         )}
-        {item.needsTextbookCheck && <span className="rounded-full bg-warn-bg px-2 py-1 text-[11px] font-medium leading-4 text-warn-fg">학습 자료 확인 권장</span>}
+        {item.needsTextbookCheck && <span className="rounded-full bg-warn-bg px-2 py-1 text-[11px] font-medium leading-4 text-warn-fg">직접 확인 권장</span>}
         <span className="ml-auto text-[11px] font-medium leading-4 text-muted">{STATUS_LABEL[item.status]}</span>
       </div>
 
@@ -93,6 +93,23 @@ export function ReviewItemCard({ item, studyTitle }: { item: ReviewItem; studyTi
         </div>
       ) : (
         <p className="text-[14px] leading-[22.75px] text-ink md:text-[16px] md:leading-[26px]">{item.text}</p>
+      )}
+
+      {!editing && (item.why || item.correct) && (
+        <dl className="flex flex-col gap-1 rounded-xl bg-surface px-3 py-2 text-[12px] leading-[18px] text-ink md:text-[13px] md:leading-5">
+          {item.why && (
+            <div>
+              <dt className="inline font-semibold">{item.kind === "check" ? "왜 다른가요 " : item.kind === "unsure" ? "단정하지 않는 이유 " : "왜 필요한가요 "}</dt>
+              <dd className="inline text-muted">{item.why}</dd>
+            </div>
+          )}
+          {item.correct && (
+            <div>
+              <dt className="inline font-semibold">{item.kind === "check" ? "올바른 설명 " : "개념 설명 "}</dt>
+              <dd className="inline">{item.correct}</dd>
+            </div>
+          )}
+        </dl>
       )}
 
       {item.evidenceExcerpt && (
