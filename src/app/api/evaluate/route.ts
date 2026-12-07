@@ -10,7 +10,7 @@ import {
   type EvalRequest,
 } from "@/features/evaluation/types";
 import { runEvaluation } from "@/server/ai/evaluate-service";
-import { finish, readIp, readSession } from "@/server/ai/request-context";
+import { finish, readIp, readUserId } from "@/server/ai/request-context";
 import { getRuntime } from "@/server/ai/runtime";
 
 /**
@@ -18,7 +18,7 @@ import { getRuntime } from "@/server/ai/runtime";
  *
  * - 답안·자료 원문, 그림, API 키는 로그에 남기지 않는다(CLAUDE.md: 이벤트 로그에 원문·개인정보 금지).
  * - 평가기는 환경변수로 고른다(EVAL_PROVIDER / EVAL_MODEL, .env.example). 키가 없으면 연습용 모의 평가기.
- * - 로그인·DB 연결 전이라 호출 제한은 세션 쿠키 + IP 로 센다. 결과 저장은 브라우저가 한다.
+ * - 호출 제한은 로그인한 사용자 ID + IP 로 센다(src/proxy.ts 가 로그인을 확인해 사용자 ID 를 넘긴다). 결과 저장은 브라우저가 한다.
  */
 
 const BASES: readonly EvalBasis[] = ["material", "general"];
@@ -64,14 +64,15 @@ export async function POST(request: Request) {
   if (req.materialText.length > EVAL_MATERIAL_MAX_CHARS) return bad(`자료는 ${EVAL_MATERIAL_MAX_CHARS.toLocaleString()}자까지 평가에 쓸 수 있어요.`, 413);
   if (basis === "material" && !req.materialText) return bad("내 자료 기준 평가에는 자료가 필요해요.");
 
-  const session = readSession(request);
+  const userId = readUserId(request);
+  if (!userId) return bad("로그인이 필요해요.", 401);
   let result;
   try {
     const rt = await getRuntime();
-    result = await runEvaluation(req, { sessionId: session.id, ip: readIp(request) }, rt);
+    result = await runEvaluation(req, { sessionId: userId, ip: readIp(request) }, rt);
   } catch {
     return bad("평가하지 못했어요. 잠시 뒤 다시 시도해 주세요.", 500);
   }
 
-  return finish(result.body, result.status, session, result.status === 200 ? undefined : result.retryAfterSec);
+  return finish(result.body, result.status, result.status === 200 ? undefined : result.retryAfterSec);
 }

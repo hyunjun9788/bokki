@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useMemo, useSyncExternalStore } from "react";
+import { LogoutButton } from "@/features/auth/components/LogoutButton";
 import { Icon } from "@/features/landing/components/ui";
 import {
   getServerStudiesSnapshot,
@@ -91,9 +92,7 @@ export function AppTopNav() {
           >
             <AppIcon name="plus" size={16} />새 학습 시작
           </Link>
-          <span aria-label="내 계정" className="hidden size-8 items-center justify-center rounded-full bg-brand-50 text-[12px] font-semibold leading-4 text-brand-900 md:flex">
-            보
-          </span>
+          <LogoutButton />
         </div>
       </div>
     </header>

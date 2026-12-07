@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type { QuestionBasis, QuestionRequest } from "@/features/questions/api-types";
 import { runQuestionSuggestion } from "@/server/ai/question-service";
-import { finish, readIp, readSession } from "@/server/ai/request-context";
+import { finish, readIp, readUserId } from "@/server/ai/request-context";
 import { getRuntime } from "@/server/ai/runtime";
 
 /**
@@ -39,13 +39,14 @@ export async function POST(request: Request) {
   if (!req.title) return bad("주제가 필요해요.");
   if (req.materialText.length > MATERIAL_MAX_CHARS) return bad(`자료는 ${MATERIAL_MAX_CHARS.toLocaleString()}자까지 쓸 수 있어요.`, 413);
 
-  const session = readSession(request);
+  const userId = readUserId(request);
+  if (!userId) return bad("로그인이 필요해요.", 401);
   let result;
   try {
     const rt = await getRuntime();
-    result = await runQuestionSuggestion(req, { sessionId: session.id, ip: readIp(request) }, rt);
+    result = await runQuestionSuggestion(req, { sessionId: userId, ip: readIp(request) }, rt);
   } catch {
     return bad("질문을 만들지 못했어요. 잠시 뒤 다시 시도해 주세요.", 500);
   }
-  return finish(result.body, result.status, session, result.status === 200 ? undefined : result.retryAfterSec);
+  return finish(result.body, result.status, result.status === 200 ? undefined : result.retryAfterSec);
 }

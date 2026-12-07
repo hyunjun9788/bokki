@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import { Suspense } from "react";
 import { SocialLogin } from "@/features/auth/components/SocialLogin";
 import { Header } from "@/features/landing/components/Header";
 
@@ -28,7 +29,7 @@ export default function LoginPage() {
                   다시 꺼내 볼 준비 되셨나요?
                 </h1>
                 <p className="break-keep text-[12px] leading-[18px] text-muted md:text-[14px] md:leading-5">
-                  작성한 백지 복기와 1·3·7일 복습 일정을 이어서 볼 수 있어요.
+                  글과 그림으로 직접 설명하고, AI와 확인한 뒤 다시 복습해요.
                 </p>
               </div>
               <Image
@@ -40,7 +41,9 @@ export default function LoginPage() {
                 className="h-auto w-16 shrink-0 md:w-24"
               />
             </div>
-            <SocialLogin />
+            <Suspense>
+              <SocialLogin />
+            </Suspense>
             <p className="break-keep text-center text-[12px] leading-[18px] tracking-[0.1px] text-muted">
               별도 회원가입 없이 소셜 계정으로 바로 시작할 수 있어요.
             </p>
