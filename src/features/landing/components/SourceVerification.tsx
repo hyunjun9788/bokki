@@ -1,11 +1,11 @@
 import { Container, Eyebrow, Icon, SectionTitle } from "./ui";
 
 const STEPS = [
-  ["01 시작", "주제와 내 자료(선택) 입력"],
-  ["02 질문", "제안 질문 선택 또는 직접 작성"],
-  ["03 설명", "자료 가리고 글·그림으로 답하기"],
-  ["04 확인", "그림 해석·원문 근거 대조"],
-  ["05 복습", "수용·보류 후 다시 설명"],
+  ["01 주제 설정", "주제와 내 자료(선택) 입력"],
+  ["02 질문 선택", "제안 질문 선택 또는 직접 작성"],
+  ["03 복기", "자료 가리고 글·그림으로 답하기"],
+  ["04 AI 피드백", "그림 해석 확인·근거 유형 표시"],
+  ["05 다시 복습", "항목 검토 후 가리고 다시 설명"],
 ] as const;
 
 function EvidenceCard() {
@@ -13,7 +13,7 @@ function EvidenceCard() {
     <div className="flex flex-col gap-4 self-center rounded-2xl border border-line bg-white p-[25px] shadow-sm">
       <div className="flex items-center justify-between border-b border-line pb-[9px]">
         <h3 className="text-base font-semibold leading-[22px] text-ink">원문 근거 대조</h3>
-        <span className="text-[11px] font-medium leading-4 text-brand">근거: 내 생물 노트 12쪽</span>
+        <span className="text-[11px] font-medium leading-4 text-brand">근거: 내 자료</span>
       </div>
       <div className="flex flex-col gap-1 rounded-xl border border-line bg-surface p-[17px]">
         <p className="text-[11px] font-medium leading-4 text-muted">내 설명</p>
@@ -22,7 +22,7 @@ function EvidenceCard() {
         </p>
       </div>
       <div className="flex flex-col gap-1 rounded-xl bg-brand-50 p-4 text-brand-900">
-        <p className="text-[11px] font-medium leading-4">노트 원문 발췌</p>
+        <p className="text-[11px] font-medium leading-4">자료 원문</p>
         <p className="text-[12px] leading-[18px] tracking-[0.1px]">
           &ldquo;스트로마에서 진행되는 캘빈 회로는 ATP와 NADPH를 소모해 이산화탄소(CO₂)를 고정하여 포도당을 합성한다.&rdquo;
         </p>
@@ -53,8 +53,8 @@ export function SourceVerification() {
             없으면 주제만으로
           </SectionTitle>
           <p className="text-[14px] leading-5 text-muted">
-            강의 노트를 붙여 넣으면 원문 발췌와 나란히 대조하고, 종이책으로 공부해 자료가 없을 때는 주제만으로 확인이
-            필요한 부분만 짚어 드려요.
+            강의 노트나 교재의 글을 붙여 넣으면 원문 발췌와 나란히 대조하고, 종이책으로 공부해 자료가 없을 때는 주제만으로
+            AI 일반 지식에 기반해 피드백해요. 확신하기 어려운 내용은 단정하지 않고 확인이 필요한 부분으로 남겨요.
           </p>
           <ul className="flex flex-col gap-2 pt-1">
             <li className="flex items-center gap-2">
@@ -70,7 +70,7 @@ export function SourceVerification() {
                 <Icon name="source-ai" />
               </span>
               <span className="text-[14px] font-semibold leading-5 tracking-[0.1px] text-ink">
-                근거: AI 일반 지식 — 교재 기준 평가 아님, 확인 항목만 제안
+                근거: AI 일반 지식 — 교재 기준 평가 아님, 불확실한 내용은 확인 필요로 표시
               </span>
             </li>
           </ul>
@@ -93,7 +93,7 @@ export function SourceVerification() {
           </span>
           <p className="text-[12px] leading-[18px] tracking-[0.1px] text-muted">
             <strong className="font-bold text-ink">AI 한계 안내:</strong> 글씨나 화살표가 불명확하면 판단을 보류하며, AI가
-            읽은 그림 해석을 먼저 확인해 수정·이의 제기할 수 있어요. AI 평가는 공식 시험 채점이 아니며, 중요한 시험 답안의 최종
+            읽은 그림 해석을 먼저 확인해 다르게 읽은 부분을 고쳐 다시 확인할 수 있어요. AI 평가는 공식 시험 채점이 아니며, 중요한 시험 답안의 최종
             판단은 반드시 교재로 직접 확인해 주세요.
           </p>
         </aside>

@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { CTA_LABEL, TEST_SIGNUP_URL, ctaLinkProps } from "./cta";
+import { CTA_LABEL, ctaLinkProps } from "./cta";
 
 export function TestSignupCta() {
   return (
@@ -18,26 +18,15 @@ export function TestSignupCta() {
           <br className="md:hidden" /> 백지에 한 번 꺼내 보세요.
         </h2>
         <p className="text-center text-[14px] leading-5 text-muted">
-          비공개 테스트에 참여해 주실 분을 모집하고 있어요.
-          <br />
-          신청 방법과 개인정보 처리 안내는 신청 폼에서 확인할 수 있어요.
+          별도 회원가입 없이 소셜 계정으로 바로 시작할 수 있어요.
         </p>
         <div className="pt-1">
-          {TEST_SIGNUP_URL ? (
-            <a
-              {...ctaLinkProps()}
-              className="inline-flex rounded-full bg-brand px-6 py-2.5 text-[14px] font-semibold leading-5 tracking-[0.1px] text-white shadow-md hover:bg-brand-900"
-            >
-              {CTA_LABEL}
-            </a>
-          ) : (
-            <span
-              role="status"
-              className="inline-flex rounded-full border border-line bg-white px-6 py-2.5 text-[14px] font-semibold leading-5 tracking-[0.1px] text-muted"
-            >
-              신청 링크 준비 중이에요
-            </span>
-          )}
+          <a
+            {...ctaLinkProps()}
+            className="inline-flex rounded-full bg-brand px-6 py-2.5 text-[14px] font-semibold leading-5 tracking-[0.1px] text-white shadow-md hover:bg-brand-900"
+          >
+            {CTA_LABEL}
+          </a>
         </div>
       </div>
     </section>

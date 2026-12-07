@@ -81,7 +81,7 @@ function FeedbackPanel() {
         <span className="text-[11px] font-medium leading-4">잘 설명</span>
       </div>
       <div className="flex flex-col gap-1 rounded-lg bg-bad-bg px-2 py-1 text-bad-fg">
-        <span className="text-[11px] font-medium leading-4">보완 · 노트 3쪽</span>
+        <span className="text-[11px] font-medium leading-4">보완</span>
         <span className="text-[12px] leading-[18px] tracking-[0.1px]">
           원화 가치 상승으로 수입 물가가 내려가는 경로가 빠졌어요.
         </span>
@@ -143,7 +143,7 @@ export function Hero() {
                   <span className="hidden lg:inline">경제학 입문 · </span>금리 인상의 파급 경로
                 </span>
               </div>
-              <span className="hidden text-[11px] font-medium leading-4 text-brand lg:block">근거: 내 강의 노트</span>
+              <span className="hidden text-[11px] font-medium leading-4 text-brand lg:block">근거: 내 자료</span>
               <span className="text-[11px] font-medium leading-4 text-brand lg:hidden">잘 설명 4 · 보완 1</span>
             </div>
             <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">

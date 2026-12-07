@@ -46,15 +46,15 @@ export function SpacedRecall() {
             <div className="flex flex-col gap-2 rounded-t-xl bg-white p-4">
               <div className="flex items-center justify-between text-[11px] font-medium leading-4">
                 <span className="text-brand">오늘의 복습</span>
-                <span className="text-muted">D+3</span>
+                <span className="text-muted">3일 간격 복습</span>
               </div>
               <h3 className="text-base font-semibold leading-[22px] text-ink">데이터베이스 B-트리 인덱스</h3>
               <div className="flex items-center justify-between rounded-lg border border-line bg-surface p-[9px]">
-                <span className="text-[12px] leading-[18px] tracking-[0.1px] text-muted">지난 시도</span>
-                <span className="text-[11px] font-medium leading-4 text-brand">잘 설명 4 · 보완 1</span>
+                <span className="text-[12px] leading-[18px] tracking-[0.1px] text-muted">마지막 시도</span>
+                <span className="text-[11px] font-medium leading-4 text-brand">3일 전 · 시도 2회</span>
               </div>
               <div className="rounded-lg bg-brand py-2 text-center text-[12px] font-semibold leading-4 tracking-[0.2px] text-white">
-                이전 답 가리고 다시 설명
+                가리고 다시 설명
               </div>
             </div>
           </div>
