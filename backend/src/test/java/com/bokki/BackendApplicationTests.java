@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
 
+import com.bokki.auth.user.User;
+import com.bokki.auth.user.UserService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -30,6 +32,20 @@ class BackendApplicationTests {
                 String.class);
         assertThat(tables).contains(
                 "users", "folders", "topics", "material_versions", "questions",
-                "attempts", "evaluations", "review_items", "review_schedules", "usage_events");
+                "attempts", "evaluations", "review_items", "review_schedules", "usage_events",
+                "spring_session", "spring_session_attributes");
+    }
+
+    @Autowired
+    UserService users;
+
+    @Test
+    void 같은_소셜_계정으로_다시_로그인하면_계정을_새로_만들지_않는다() {
+        User first = users.login("kakao:test-1", "kakao", "처음 이름");
+        User again = users.login("kakao:test-1", "kakao", "바뀐 이름");
+
+        assertThat(again.getId()).isEqualTo(first.getId());
+        assertThat(users.findByAuthId("kakao:test-1")).get().extracting(User::getDisplayName).isEqualTo("바뀐 이름");
+        assertThat(users.findByAuthId("kakao:없는사람")).isEmpty();
     }
 }

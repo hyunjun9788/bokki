@@ -7,7 +7,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.bokki.auth.SecurityConfig;
+import com.bokki.auth.user.UserService;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.annotation.Import;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.dao.DataAccessResourceFailureException;
@@ -17,10 +20,14 @@ import org.springframework.test.web.servlet.MockMvc;
 
 /** DB 없이 도는 단위 테스트. */
 @WebMvcTest(HealthController.class)
+@Import(SecurityConfig.class)
 class HealthControllerTest {
 
     @Autowired
     MockMvc mvc;
+
+    @MockitoBean
+    UserService users;
 
     @MockitoBean
     JdbcTemplate jdbc;
