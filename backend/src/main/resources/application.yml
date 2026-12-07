@@ -60,4 +60,4 @@ server:
 
 app:
   # 브라우저가 접속하는 프론트 주소. OAuth 리다이렉트와 로그인 후 이동에 쓴다.
-  base-url: ${APP_BASE_URL:http://localhost:3000}
+  base-url: ${APP_BASE_URL:http://localhost:8123}
