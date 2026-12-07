@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CTA_HREF, CTA_LABEL } from "./cta";
 import { Icon } from "./ui";
 
 const NAV = [
@@ -29,10 +30,10 @@ export function Header() {
 
         <div className="flex items-center gap-2">
           <Link
-            href="/login"
+            href={CTA_HREF}
             className="rounded-full border border-brand bg-brand px-4 py-1 text-[12px] font-semibold leading-4 tracking-[0.2px] text-white hover:bg-brand-900"
           >
-            보끼와 함께 시작하기
+            {CTA_LABEL}
           </Link>
         </div>
       </div>
