@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import { Suspense } from "react";
 import { SocialLogin } from "@/features/auth/components/SocialLogin";
 import { Header } from "@/features/landing/components/Header";
 
@@ -40,7 +41,9 @@ export default function LoginPage() {
                 className="h-auto w-16 shrink-0 md:w-24"
               />
             </div>
-            <SocialLogin />
+            <Suspense>
+              <SocialLogin />
+            </Suspense>
             <p className="break-keep text-center text-[12px] leading-[18px] tracking-[0.1px] text-muted">
               별도 회원가입 없이 소셜 계정으로 바로 시작할 수 있어요.
             </p>
