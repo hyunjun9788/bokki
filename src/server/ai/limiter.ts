@@ -1,11 +1,11 @@
 import type { EvalConfig } from "./config.ts";
 
 /**
- * 호출 제한. 로그인 전이라 '세션 쿠키 + IP' 로 센다(로그인 후에는 사용자 ID 로 바꾼다).
+ * 호출 제한. 로그인한 사용자 ID(아래 sessionId 인자) + IP 로 센다. EVAL_LIMIT_SESSION_* 은 사용자 한도다.
  *
  * 메모리 기반이라 서버 인스턴스마다 따로 센다 — 개발·단일 서버용이다.
  * AWS 에서 인스턴스를 여러 개 띄우면 Redis/DB 로 옮겨야 한도가 정확해진다(TODO: DB 연결 단계).
- * 세션 쿠키는 지우면 새 세션이 되므로, 우회를 막는 건 IP 한도와 전체 비용 한도다.
+ * 계정을 여러 개 만들어 우회하는 것은 IP 한도와 전체 비용 한도가 막는다.
  */
 
 export type LimitDecision =
