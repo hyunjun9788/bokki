@@ -29,7 +29,7 @@ export default function LoginPage() {
                   다시 꺼내 볼 준비 되셨나요?
                 </h1>
                 <p className="break-keep text-[12px] leading-[18px] text-muted md:text-[14px] md:leading-5">
-                  작성한 백지 복기와 1·3·7일 복습 일정을 이어서 볼 수 있어요.
+                  글과 그림으로 직접 설명하고, AI와 확인한 뒤 다시 복습해요.
                 </p>
               </div>
               <Image
