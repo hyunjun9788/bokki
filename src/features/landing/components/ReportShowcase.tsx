@@ -7,7 +7,7 @@ const TABS = [
   { id: "diagram", label: "다이어그램 피드백" },
   { id: "text", label: "글로 설명" },
   { id: "evidence", label: "자료 근거 대조" },
-  { id: "rounds", label: "회차별 변화" },
+  { id: "check", label: "잘못 이해한 부분" },
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
@@ -40,22 +40,13 @@ function SideCard({
   );
 }
 
-const BARS = [
-  { label: "1회", h: 24, color: "bg-chip", text: "text-muted" },
-  { label: "2회", h: 36, color: "bg-chip", text: "text-muted" },
-  { label: "3회", h: 44, color: "bg-brand-50", text: "text-muted" },
-  { label: "오늘", h: 56, color: "bg-brand", text: "text-brand" },
-];
-
 function WarnRow({
   short,
   detail,
-  page,
   children,
 }: {
   short: string;
   detail: string;
-  page: string;
   children: ReactNode;
 }) {
   return (
@@ -67,7 +58,6 @@ function WarnRow({
         </span>
         <span className="hidden md:inline">{detail}</span>
       </span>
-      <span className="hidden shrink-0 text-[11px] font-medium leading-4 md:block">{page}</span>
     </div>
   );
 }
@@ -85,7 +75,7 @@ function Panel({ tab }: { tab: TabId }) {
             바다 → 증발 → 구름 → 비
           </p>
         </div>
-        <WarnRow short="보완 · 노트 2쪽" detail="보완: 비가 강을 따라 바다로 돌아오는 부분" page="노트 2쪽">
+        <WarnRow short="보완" detail="보완: 비가 강을 따라 바다로 돌아오는 부분">
           비가 강을 따라 바다로 돌아오는 부분이 빠졌어요.
         </WarnRow>
       </>
@@ -117,7 +107,7 @@ function Panel({ tab }: { tab: TabId }) {
           </p>
         </div>
         <div className="rounded-xl bg-brand-50 p-3">
-          <p className="text-[11px] font-medium leading-4 text-brand-900">내 자료 · 노트 2쪽 발췌</p>
+          <p className="text-[11px] font-medium leading-4 text-brand-900">내 자료 · 원문 발췌</p>
           <p className="text-[12px] leading-[18px] tracking-[0.1px] text-ink">
             “내린 비는 강을 따라 다시 바다로 흘러간다.”
           </p>
@@ -127,17 +117,21 @@ function Panel({ tab }: { tab: TabId }) {
   }
 
   return (
-    <div
-      role="img"
-      aria-label="회차별 변화 예시: 1회, 2회, 3회, 오늘 순으로 막대가 높아짐"
-      className="flex h-20 items-end justify-between gap-6 border-b border-line"
-    >
-      {BARS.map((b) => (
-        <div key={b.label} className="flex flex-1 flex-col items-center gap-1">
-          <div className={`w-full rounded ${b.color}`} style={{ height: b.h }} />
-          <span className={`text-[11px] font-medium leading-4 ${b.text}`}>{b.label}</span>
+    <div className="flex flex-col gap-2">
+      <div className="rounded-xl bg-warn-bg px-3 py-2 text-[12px] leading-[18px] tracking-[0.1px] text-warn-fg">
+        <span className="block text-[11px] font-medium leading-4">잘못 이해한 부분</span>
+        “비는 바다에서 곧바로 만들어진다”
+      </div>
+      <dl className="flex flex-col gap-1 rounded-xl bg-surface px-3 py-2 text-[12px] leading-[18px] text-ink">
+        <div>
+          <dt className="inline font-semibold">왜 다른가요 </dt>
+          <dd className="inline text-muted">비는 증발한 수증기가 구름에서 응결해 내려오는 거예요.</dd>
         </div>
-      ))}
+        <div>
+          <dt className="inline font-semibold">올바른 설명 </dt>
+          <dd className="inline">증발 → 응결(구름) → 강수 순서로 이어져요.</dd>
+        </div>
+      </dl>
     </div>
   );
 }
@@ -167,11 +161,11 @@ function CenterCard({ tab }: { tab: TabId }) {
 
         <div className="mt-auto flex items-center justify-between border-t border-line pt-[5px] text-[11px] font-medium leading-4">
           <span className="text-muted">AI 그림 해석 먼저 확인</span>
-          <span className="text-brand">수용 · 보류 · 이의 제기</span>
+          <span className="text-brand">복습에 추가 · 나중에 · 수정 · 제외</span>
         </div>
       </article>
       <span className="absolute left-1/2 top-0 -translate-x-1/2 whitespace-nowrap rounded-full bg-brand px-4 py-1.5 text-[11px] font-medium leading-4 text-white shadow-sm">
-        내 강의 노트 기준 피드백
+        내 자료 기반 피드백
       </span>
     </div>
   );
@@ -201,7 +195,9 @@ export function ReportShowcase() {
           <Eyebrow>Active Recall Report</Eyebrow>
           <SectionTitle>AI 복습 분석 보고서</SectionTitle>
           <p className="text-[14px] leading-5 text-muted">
-            내가 설명한 글과 그림에서 잘 설명한 핵심부터 빠진 개념, 근거 원문까지 깔끔하게 정리해 드려요.
+            내가 설명한 글과 그림에서 잘 설명한 부분, 빠진 개념, 근거 원문을 항목별로 보여 드려요.
+            <br />
+            제안은 내가 직접 검토해 복습에 추가해요.
           </p>
         </header>
 
@@ -249,7 +245,7 @@ export function ReportShowcase() {
             title="한국사 · 조선 건국"
             basis="AI 일반 지식"
             body="건국 과정의 순서는 정확해요. 주요 인물의 역할을 한 번 확인해 보세요."
-            summary="잘 설명 5 · 확인 1"
+            summary="잘 설명 5 · 확인 필요 1"
             round="1회차"
           />
         </div>

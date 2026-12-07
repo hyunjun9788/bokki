@@ -65,7 +65,7 @@ export function PainPoints() {
               <div className="flex flex-col gap-[3px] pl-2">
                 <h3 className="text-base font-bold leading-[22px] text-brand"># 대화만으로는 복습이 이어지기 어려워요</h3>
                 <p className="text-[12px] leading-[19.5px] tracking-[0.1px] text-muted">
-                  모르는 개념을 물어볼 순 있지만, 내가 빠뜨린 단계를 내 노트 원문과 대조하거나 <br className="hidden lg:block" />회차별로 비교하는 건 따로 챙겨야 해요.
+                  모르는 개념을 물어볼 순 있지만, 내가 빠뜨린 단계를 내 자료 원문과 <br className="hidden lg:block" />대조하는 건 따로 챙겨야 해요.
                 </p>
               </div>
               <Face emoji="🤖" position="absolute -top-7 right-16" />
